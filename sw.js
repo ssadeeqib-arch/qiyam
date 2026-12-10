@@ -1,7 +1,7 @@
 // Qiyam service worker: keeps the app and the verses/tafsir you have opened available offline.
-const SHELL = 'qiyam-shell-v2';
+const SHELL = 'qiyam-shell-v3';
 const DATA = 'qiyam-data-v1';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'qiyam-blue.svg', 'qiyam-blue-192.png', 'qiyam-blue-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
