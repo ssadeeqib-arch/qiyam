@@ -873,7 +873,7 @@ async function rLoadTiming(){
   try{const [t,m]=await Promise.all([loadTiming(REC().t,rs),loadSurah(rs)]);rtm=t;rMeta=m}catch(e){}
 }
 function rLoad(s,auto,at){
-  rs=s;store.set('rs',s);ra.src=rUrl(s);ra.playbackRate=cfg.speed;rShow();rLoadTiming();
+  rs=s;store.set('rs',s);rFollow=0;$('#prog').style.width='0';$('#ptime').textContent='';ra.src=rUrl(s);ra.playbackRate=cfg.speed;rShow();rLoadTiming();
   if(at)ra.addEventListener('loadedmetadata',()=>{ra.currentTime=at},{once:true});
   if(auto)ra.play().catch(()=>toast('Tap play to start.'));
   try{navigator.mediaSession.metadata=new MediaMetadata({title:`${S[s-1].n}`,artist:REC().n,album:'Qiyam — Quran Radio'})}catch(e){}
