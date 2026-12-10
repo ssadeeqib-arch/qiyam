@@ -1,5 +1,5 @@
 // Qiyam service worker: keeps the app and the verses/tafsir you have opened available offline.
-const SHELL = 'qiyam-shell-v1';
+const SHELL = 'qiyam-shell-v2';
 const DATA = 'qiyam-data-v1';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 

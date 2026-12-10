@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b3b3f">
+<meta name="theme-color" content="#0b2447">
 <title>Qiyam — Quran Focus</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -14,11 +14,11 @@
 <style>
 /* VOICE: calm, reverent, precise — a study companion for the night prayer.
    IDEA: a mushaf page with a reciter's stand beneath it.
-   COLOUR: deep teal ink and illumination gold on paper; the same at night.
+   COLOUR: a blue mix — deep navy, royal blue, azure and sky on a cool white page; the same at night.
    TYPE: Amiri Quran for the text, Amiri for headings, Manrope for controls. */
-:root{--bg:#f5efe3;--card:#fffdf7;--ink:#1e1a15;--mute:#6c6357;--line:#e3d9c6;--deep:#0d4a4f;--deep2:#08353a;--gold:#a8761c;--gold2:#e2bd6b;--hl:#fbefd0;--ar:34px;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d1313;--card:#141c1c;--ink:#ebe4d4;--mute:#9b9384;--line:#263130;--deep:#0b3b3f;--deep2:#062629;--gold:#d8ab4c;--gold2:#e8c77d;--hl:#2b2817;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#0d1313;--card:#141c1c;--ink:#ebe4d4;--mute:#9b9384;--line:#263130;--deep:#0b3b3f;--deep2:#062629;--gold:#d8ab4c;--gold2:#e8c77d;--hl:#2b2817;color-scheme:dark}
+:root{--bg:#edf3fb;--card:#ffffff;--ink:#13203a;--mute:#56688a;--line:#d5e1f1;--deep:#1d4fa3;--deep2:#0b2447;--gold:#2384d8;--gold2:#8fd2ff;--hl:#e3f0ff;--grad:linear-gradient(135deg,#0a1f3f 0%,#123d7e 55%,#1a6bb5 100%);--ar:34px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#08111f;--card:#0f1c31;--ink:#e5edf8;--mute:#8d9fbd;--line:#1d2f4c;--deep:#1d4fa3;--deep2:#071a35;--gold:#5cb4ff;--gold2:#8fd2ff;--hl:#13284a;--grad:linear-gradient(135deg,#061630 0%,#0d2d62 55%,#155696 100%);color-scheme:dark}}
+:root[data-theme=dark]{--bg:#08111f;--card:#0f1c31;--ink:#e5edf8;--mute:#8d9fbd;--line:#1d2f4c;--deep:#1d4fa3;--deep2:#071a35;--gold:#5cb4ff;--gold2:#8fd2ff;--hl:#13284a;--grad:linear-gradient(135deg,#061630 0%,#0d2d62 55%,#155696 100%);color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:20px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
@@ -36,17 +36,17 @@ button{cursor:pointer}
 <body>
 
 <style>
-.top{position:relative;background:var(--deep2);color:#f3ead6;padding:calc(22px + env(safe-area-inset-top)) 0 26px;overflow:hidden}
+.top{position:relative;background:var(--grad);color:#eef5ff;padding:calc(22px + env(safe-area-inset-top)) 0 26px;overflow:hidden}
 .top svg.pat{position:absolute;inset:0;width:100%;height:100%;opacity:.5}
 .top .wrap{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .brand h1{margin:0;font:700 40px/1.05 Amiri,serif;letter-spacing:.01em}
 .brand h1 span{font-family:'Amiri Quran',serif;color:var(--gold2);font-weight:400;margin-inline-start:10px;font-size:34px}
-.brand p{margin:6px 0 0;color:#cfc4ad;font-size:15px;max-width:44ch}
+.brand p{margin:6px 0 0;color:#bcd2f0;font-size:15px;max-width:44ch}
 .topbtns{display:flex;gap:8px}
-.topbtns .btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:#f3ead6}
+.topbtns .btn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22);color:#eef5ff}
 </style>
 <header class="top">
-  <svg class="pat" aria-hidden="true"><defs><pattern id="st" width="64" height="64" patternUnits="userSpaceOnUse"><g fill="none" stroke="#d8ab4c" stroke-width=".8" opacity=".55"><rect x="16" y="16" width="32" height="32"/><rect x="16" y="16" width="32" height="32" transform="rotate(45 32 32)"/><circle cx="32" cy="32" r="7"/><path d="M0 0L10 10M64 0L54 10M0 64L10 54M64 64L54 54"/></g></pattern><linearGradient id="fade" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".15"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="m"><rect width="100%" height="100%" fill="url(#fade)"/></mask></defs><rect width="100%" height="100%" fill="url(#st)" mask="url(#m)"/></svg>
+  <svg class="pat" aria-hidden="true"><defs><pattern id="st" width="64" height="64" patternUnits="userSpaceOnUse"><g fill="none" stroke="#8fd2ff" stroke-width=".8" opacity=".5"><rect x="16" y="16" width="32" height="32"/><rect x="16" y="16" width="32" height="32" transform="rotate(45 32 32)"/><circle cx="32" cy="32" r="7"/><path d="M0 0L10 10M64 0L54 10M0 64L10 54M64 64L54 54"/></g></pattern><linearGradient id="fade" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".15"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="m"><rect width="100%" height="100%" fill="url(#fade)"/></mask></defs><rect width="100%" height="100%" fill="url(#st)" mask="url(#m)"/></svg>
   <div class="wrap">
     <div class="brand">
       <h1>Qiyam<span lang="ar">قيام</span></h1>
@@ -59,7 +59,7 @@ button{cursor:pointer}
 </header>
 
 <style>
-.focus{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:-14px;position:relative;box-shadow:0 10px 30px -18px rgba(0,0,0,.35)}
+.focus{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:-14px;position:relative;box-shadow:0 14px 34px -20px rgba(11,36,71,.45)}
 .focus h2{margin:0 0 4px;font:700 22px/1.2 Amiri,serif}
 .hint{margin:0 0 12px;color:var(--mute);font-size:14px}
 .qrow{display:flex;gap:8px}
@@ -137,7 +137,7 @@ button{cursor:pointer}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .ref{color:var(--gold2)}}
 .vh .sp{flex:1}
 .ib{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;color:var(--ink)}
-.ib.mem[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#1b1305}
+.ib.mem[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#fff}
 .v .arT{font:400 var(--ar)/2.15 'Amiri Quran','Amiri',serif;direction:rtl;text-align:right;margin:12px 0 8px;word-spacing:.06em}
 .num{display:inline-grid;place-items:center;min-width:1.4em;height:1.4em;border:1.5px solid var(--gold);border-radius:50%;font:400 .5em/1 Amiri,serif;color:var(--gold);margin-inline-start:.25em;vertical-align:.3em;padding:0 .15em}
 .v .enT{margin:0 0 6px;font-size:17px;line-height:1.65}
@@ -163,23 +163,23 @@ body.hide .v .arT{cursor:pointer}
 </main>
 
 <style>
-.player{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--deep2);color:#f3ead6;padding:10px 0 calc(10px + env(safe-area-inset-bottom));box-shadow:0 -12px 30px -14px rgba(0,0,0,.5)}
+.player{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--grad);color:#eef5ff;padding:10px 0 calc(10px + env(safe-area-inset-bottom));box-shadow:0 -12px 30px -14px rgba(5,20,45,.55)}
 .player .wrap{display:grid;gap:8px}
 .prog{height:3px;background:rgba(255,255,255,.14);border-radius:3px;overflow:hidden}
 .prog i{display:block;height:100%;width:0;background:var(--gold2);transition:width .3s}
 .prow{display:flex;align-items:center;gap:10px}
 .pinfo{flex:1}
 .pinfo b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pinfo span{display:block;font-size:13px;color:#c9bea6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pb{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#f3ead6;display:grid;place-items:center}
-.pb.big{width:56px;height:56px;background:var(--gold2);color:#1c1405}
+.pinfo span{display:block;font-size:13px;color:#b8cdeb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#eef5ff;display:grid;place-items:center}
+.pb.big{width:56px;height:56px;background:linear-gradient(160deg,#c5ebff,#6cc0ff);color:#0b2447;box-shadow:0 6px 18px -6px rgba(108,192,255,.8)}
 .pb.big .ico{width:24px;height:24px}
 .panel{display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:10px 0 4px;border-top:1px solid rgba(255,255,255,.12);max-height:55vh;overflow:auto}
 .panel.on{display:grid}
-.panel label{display:grid;gap:4px;font-size:12.5px;color:#c9bea6}
-.panel select{min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:#0f3135;color:#f3ead6;padding:0 8px;font-size:15px;width:100%}
+.panel label{display:grid;gap:4px;font-size:12.5px;color:#b8cdeb}
+.panel select{min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:#0c2a55;color:#eef5ff;padding:0 8px;font-size:15px;width:100%}
 .panel .wide{grid-column:span 2}
-.panel .ck{display:flex;align-items:center;gap:10px;font-size:14px;color:#f3ead6;min-height:44px;grid-column:span 2}
+.panel .ck{display:flex;align-items:center;gap:10px;font-size:14px;color:#eef5ff;min-height:44px;grid-column:span 2}
 .panel .ck input{width:22px;height:22px;accent-color:var(--gold2)}
 @media(max-width:600px){.panel{grid-template-columns:repeat(2,minmax(0,1fr))}.panel .wide,.panel .ck{grid-column:1/-1}}
 .toast{position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d1a15;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:30;max-width:90vw;text-align:center}
