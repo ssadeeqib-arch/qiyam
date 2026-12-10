@@ -1,0 +1,95 @@
+name: Record narration
+
+# Records the English narration (Sahih International translation and Ibn Kathir tafsir)
+# in the Qiyam narrator's voice. Only files that do not exist yet are recorded.
+# To add tafsir for more surahs, edit narration/queue.json and push.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "narration/queue.json"
+      - "narration/narrate.py"
+      - "narration/build.py"
+      - ".github/workflows/narrate.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: narrate
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: narration
+          filter: blob:none
+      - name: List recordings already made
+        run: git ls-files audio > narration/existing.txt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install voice engine
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng > /dev/null
+          pip install -q kokoro-onnx soundfile
+      - name: Cache voice model
+        uses: actions/cache@v4
+        with:
+          path: narration/model
+          key: kokoro-v1.0
+      - name: Download voice model
+        run: |
+          mkdir -p narration/model && cd narration/model
+          for f in kokoro-v1.0.onnx voices-v1.0.bin; do
+            [ -s "$f" ] || curl -sSL -o "$f" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f"
+          done
+      - name: Record shard ${{ matrix.shard }}
+        run: python narration/build.py run ${{ matrix.shard }} 20 out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.shard }}
+          path: out
+          if-no-files-found: ignore
+          retention-days: 3
+
+  publish:
+    needs: record
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: narration
+          filter: blob:none
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
+          merge-multiple: true
+          path: audio
+      - name: Build tafsir index
+        run: |
+          git ls-files audio > narration/existing.txt
+          python narration/build.py index audio
+          rm narration/existing.txt
+      - name: Commit recordings
+        run: |
+          git config user.name "Qiyam narrator"
+          git config user.email "qiyam-narrator@users.noreply.github.com"
+          git add --sparse audio
+          if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+          n=$(git diff --cached --name-only | wc -l)
+          git commit -q -m "Add $n narration files"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin main && break; sleep 10; done

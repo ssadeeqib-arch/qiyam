@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b2447">
 <title>Qiyam — Quran Focus</title>
-<link rel="manifest" href="manifest.webmanifest?v=2">
-<link rel="icon" href="qiyam-blue.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="qiyam-blue-192.png">
+<link rel="manifest" href="manifest.webmanifest?v=3">
+<link rel="icon" href="qiyam-ring-48.png" type="image/png">
+<link rel="apple-touch-icon" href="qiyam-ring-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -159,13 +159,14 @@ body.hide .v .arT{cursor:pointer}
 .msg{color:var(--mute);text-align:center;padding:30px 0}
 </style>
 <div id="list"><p class="msg">Loading…</p></div>
-<p class="hint" style="text-align:center;margin:20px 0 0">Text: Uthmani script and Sahih International via alquran.cloud · Tafsir via the open spa5k Tafsir API · Audio via EveryAyah.com</p>
+<p class="hint" style="text-align:center;margin:20px 0 0">Text: Uthmani script and Sahih International via alquran.cloud · Tafsir via the open spa5k Tafsir API · Recitation via EveryAyah.com · English narration is a synthetic voice</p>
 </main>
 
 <style>
 .player{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--grad);color:#eef5ff;padding:10px 0 calc(10px + env(safe-area-inset-bottom));box-shadow:0 -12px 30px -14px rgba(5,20,45,.55)}
 .player .wrap{display:grid;gap:8px}
-.prog{height:3px;background:rgba(255,255,255,.14);border-radius:3px;overflow:hidden}
+.prog{height:14px;padding:5px 0;background:none;cursor:pointer}.prog i{border-radius:3px}.prog::before{content:"";display:block;height:4px;margin-bottom:-4px;background:rgba(255,255,255,.16);border-radius:3px}
+.tfsrc{align-self:center;font-size:13px;color:var(--mute)}
 .prog i{display:block;height:100%;width:0;background:var(--gold2);transition:width .3s}
 .prow{display:flex;align-items:center;gap:10px}
 .pinfo{flex:1}
@@ -189,7 +190,7 @@ body.hide .v .arT{cursor:pointer}
   <div class="wrap">
     <div class="prog" aria-hidden="true"><i id="prog"></i></div>
     <div class="prow">
-      <div class="pinfo"><b id="pnow">Ready</b><span id="pdet">Press play to begin</span></div>
+      <div class="pinfo"><b id="pnow">Ready</b><span id="pdet">Press play to begin</span><span id="ptime"></span></div>
       <button class="pb" id="bPrev" aria-label="Previous verse"><svg class="ico" viewBox="0 0 24 24"><path d="M19 20L9 12l10-8z"/><path d="M5 19V5"/></svg></button>
       <button class="pb big" id="bPlay" aria-label="Play"><svg class="ico" viewBox="0 0 24 24" id="playIco"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg></button>
       <button class="pb" id="bNext" aria-label="Next verse"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4l10 8-10 8z"/><path d="M19 5v14"/></svg></button>
@@ -227,7 +228,7 @@ const COUNTS=[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,
 const S=NAMES.map((n,i)=>({n,c:COUNTS[i]}));
 
 const RECITERS=[{id:'Alafasy_128kbps',n:'Mishary Rashid Alafasy'},{id:'Yasser_Ad-Dussary_128kbps',n:'Yasser Al-Dosari'}];
-const TR_AUDIO='English/Sahih_Intnl_Ibrahim_Walk_192kbps';
+const NARR='audio/'; // recorded English narration (translation + Ibn Kathir), same site
 const AUDIO='https://everyayah.com/data/';
 const TBASE='https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/';
 const TAFS=[
@@ -317,9 +318,17 @@ function tafRaw(id,s,a){
   return tCache[k];
 }
 async function getTafsir(id,s,a){
-  const t=await tafRaw(id,s,a);if(t||!TAF(id).g)return {t,from:a};
-  for(let x=a-1;x>=Math.max(1,a-25);x--){const u=await tafRaw(id,s,x);if(u)return {t:u,from:x}}
-  return {t:'',from:a};
+  let t=await tafRaw(id,s,a),from=a;
+  if(!t&&TAF(id).g){for(let x=a-1;x>=Math.max(1,a-25);x--){const u=await tafRaw(id,s,x);if(u){t=u;from=x;break}}}
+  if(t){for(let x=from-1;x>=Math.max(1,from-60);x--){if(await tafRaw(id,s,x)===t)from=x;else break}} // one passage covers several verses
+  return {t,from};
+}
+let ikIdx=null;
+const loadIk=()=>ikIdx||(ikIdx=fetch(NARR+'tafsir-ik/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>{ikIdx=null;return {}}));
+async function ikFile(id,s,a){
+  if(id!=='en-tafisr-ibn-kathir')return null;
+  const g=((await loadIk())[s]||[]).find(([x,y])=>a>=x&&a<=y);
+  return g?{url:`${NARR}tafsir-ik/${p3(s)}_${p3(g[0])}.mp3`,from:g[0],to:g[1]}:null;
 }
 
 /* ---------- rendering ---------- */
@@ -370,8 +379,9 @@ async function fillTafsir(card){
     if(box.dataset.k!==T.id)return;
     if(!t){box.innerHTML=`<p class="tfnote">${T.id.includes('asbab')?'Al-Wahidi records no occasion of revelation for this verse.':'No commentary is available for this verse in this source.'} Try another tafsir from the menu above.</p>`;return}
     box.innerHTML=(from!==a?`<p class="tfnote">This commentary explains a passage that begins at verse ${s}:${from}.</p>`:'')+
-      `<div class="tfacts"><button class="btn tfspeak">${ICON.speak} Listen</button></div><div class="tft" lang="${T.l}"></div>`;
+      `<div class="tfacts"><button class="btn tfspeak">${ICON.speak} Listen</button><span class="tfsrc"></span></div><div class="tft" lang="${T.l}"></div>`;
     box.querySelector('.tft').textContent=t;
+    ikFile(T.id,s,a).then(f=>{const n=box.querySelector('.tfsrc');if(n)n.textContent=f?'Narrated recording':'Read by your phone’s voice'});
   }catch(e){box.dataset.k='';box.innerHTML='<p class="tfnote">The tafsir could not be loaded. Check your connection, then close and reopen this section.</p>'}
 }
 function setTafsirAll(){
@@ -412,16 +422,16 @@ function buildSteps(){
   return out;
 }
 const curVerse=()=>steps[idx]?steps[idx].i:0;
-const urlFor=st=>{const [s,a]=focus[st.i];return AUDIO+(st.t==='en'?TR_AUDIO:cfg.reciter)+'/'+p3(s)+p3(a)+'.mp3'};
+const urlFor=st=>{const [s,a]=focus[st.i];return st.t==='en'?NARR+'en/'+p3(s)+p3(a)+'.mp3':AUDIO+cfg.reciter+'/'+p3(s)+p3(a)+'.mp3'};
 function status(){
   const st=steps[idx];
   if(!st||!focus.length){$('#pnow').textContent=focus.length?describe(focus):'Ready';$('#pdet').textContent=playing?'':'Press play to begin';$('#prog').style.width='0';return}
   const [s,a]=focus[st.i],rd=`round ${round+1}${cfg.rounds?' of '+cfg.rounds:''}`;
   $('#pnow').textContent=`${S[s-1].n} ${s}:${a}`;
-  $('#pdet').textContent=st.t==='tf'?`Tafsir — ${TAF(cfg.tafsir).n} · ${rd}`:st.ch?`Linking verses · ${rd}`:
+  $('#pdet').textContent=st.t==='tf'?`Tafsir — ${TAF(cfg.tafsir).n}${st.rec===1?' · narrated':st.rec===0?' · phone voice':''} · ${rd}`:st.ch?`Linking verses · ${rd}`:
     st.t==='en'?`Translation${cfg.mode==='en'||cfg.mode==='en-tf'?` ${st.k+1} of ${cfg.reps}`:''} · ${rd}`:
     `${RECITERS.find(r=>r.id===cfg.reciter).n} · ${st.k+1} of ${cfg.reps} · ${rd}`;
-  $('#prog').style.width=((idx+1)/steps.length*100)+'%';
+  if(st.t!=='tf'||st.rec!==1){$('#prog').style.width=((idx+1)/steps.length*100)+'%';$('#ptime').textContent=''}
 }
 function mark(i,scroll=true){
   document.querySelectorAll('.v.now').forEach(c=>c.classList.remove('now'));
@@ -443,8 +453,21 @@ function runStep(){
   const p=au.play();if(p)p.catch(()=>{if(tok===ptok&&playing){playing=false;setPlayIcon();toast('Tap play to start the audio.')}});
   const nx=steps.slice(idx+1).find(x=>x.t!=='tf');if(nx){const u=urlFor(nx);if(pre.src!==u)pre.src=u}
 }
-au.addEventListener('ended',()=>advance(ptok));
-au.addEventListener('error',()=>{if(!playing||!au.getAttribute('src'))return;toast('This audio could not be loaded. Moving on.');advance(ptok)});
+let manual=null;
+function resetManual(){if(manual){manual.reset();manual=null}}
+au.addEventListener('ended',()=>{if(manual&&manual.tok===ptok){resetManual();return}advance(ptok)});
+au.addEventListener('error',()=>{
+  if(manual&&manual.tok===ptok){const m=manual;manual=null;m.fallback();return}
+  if(!playing||!au.getAttribute('src'))return;
+  const st=steps[idx],tok=ptok;
+  if(st&&st.t==='en'){const [s,a]=focus[st.i];speak(meta[s].en[a-1],'en',()=>advance(tok),()=>tok===ptok&&playing);return}
+  if(st&&st.t==='tf'){st.rec=0;status();speakTafsir(st,tok);return}
+  toast('This audio could not be loaded. Moving on.');advance(tok)});
+au.addEventListener('timeupdate',()=>{const st=steps[idx];if(!playing||!st||st.t!=='tf'||!au.duration)return;
+  $('#prog').style.width=(au.currentTime/au.duration*100)+'%';$('#ptime').textContent=fmt(au.currentTime)+' / '+fmt(au.duration)});
+const fmt=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0');
+$('.prog').addEventListener('click',e=>{const st=steps[idx];if(!st||st.t!=='tf'||st.rec!==1||!au.duration)return;
+  const r=e.currentTarget.getBoundingClientRect();au.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*au.duration});
 function advance(tok){
   if(tok!==ptok||!playing)return;
   idx++;
@@ -453,38 +476,61 @@ function advance(tok){
 }
 function doTafsir(st,tok){
   const [s,a]=focus[st.i],T=TAF(cfg.tafsir);
+  ikFile(T.id,s,a).then(f=>{
+    if(tok!==ptok)return;
+    if(!f){speakTafsir(st,tok);return}
+    const key=T.id+s+':'+f.from;if(key===lastTf){advance(tok);return}
+    lastTf=key;st.rec=1;status();if(synth)synth.cancel();
+    au.src=f.url;au.playbackRate=cfg.speed;au.play().catch(()=>{});
+  }).catch(()=>speakTafsir(st,tok));
+}
+function speakTafsir(st,tok){
+  const [s,a]=focus[st.i],T=TAF(cfg.tafsir);
   getTafsir(T.id,s,a).then(({t,from})=>{
     if(tok!==ptok)return;const key=T.id+s+':'+from;
-    if(!t||key===lastTf){advance(tok);return}
-    lastTf=key;speak(t,T.l,()=>advance(tok),()=>tok===ptok&&playing);
+    if(!t||(key===lastTf&&st.rec!==0)){advance(tok);return}
+    lastTf=key;st.rec=0;status();speak(t,T.l,()=>advance(tok),()=>tok===ptok&&playing);
   }).catch(()=>{toast('Tafsir could not be loaded. Moving on.');advance(tok)});
 }
-function chunks(t){
-  const parts=t.replace(/\s+/g,' ').match(/[^.!?؟۔]+[.!?؟۔]*\s*/g)||[t],out=[];let cur='';
-  for(let p of parts){while(p.length>260){const cut=p.lastIndexOf(' ',240)>80?p.lastIndexOf(' ',240):240;if(cur){out.push(cur);cur=''}out.push(p.slice(0,cut));p=p.slice(cut)}
-    if((cur+p).length>240&&cur){out.push(cur);cur=p}else cur+=p}
-  if(cur.trim())out.push(cur);return out;
+function speechText(t,lang){
+  t=t.replace(/\s*\uFDFA\s*/g,lang==='ar'?' ﷺ ':', peace and blessings be upon him, ');
+  if(lang!=='ar')t=t.replace(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDF9\uFE70-\uFEFF]+/g,' ');
+  return t.replace(/\(\s*\d+(?:\s*[-–:]\s*\d+)*\s*\)/g,' ').replace(/\[([^\]]*)\]/g,'$1').replace(/\(\s*\)/g,' ').replace(/[ \t]+/g,' ').replace(/\s+([,.;:!?])/g,'$1');
 }
-function pickVoice(l){if(!synth)return null;const v=synth.getVoices();return v.find(x=>x.lang&&x.lang.toLowerCase().startsWith(l)&&/google|natural|premium|enhanced|siri/i.test(x.name))||v.find(x=>x.lang&&x.lang.toLowerCase().startsWith(l))||null}
+function chunks(t){ // one sentence at a time, long sentences broken at commas
+  const out=[];
+  for(const para of t.split(/\n+/)){
+    const parts=para.replace(/\s+/g,' ').match(/[^.!?؟۔]+[.!?؟۔]*["”')]*\s*/g)||[];
+    for(let p of parts){p=p.trim();if(!/[\p{L}]/u.test(p))continue;
+      while(p.length>320){let cut=Math.max(p.lastIndexOf(', ',280),p.lastIndexOf('; ',280));if(cut<100)cut=p.lastIndexOf(' ',280);out.push(p.slice(0,cut+1));p=p.slice(cut+1).trim()}
+      out.push(p)}
+  }
+  return out;
+}
+function pickVoice(l){if(!synth)return null;
+  const v=synth.getVoices().filter(x=>x.lang&&x.lang.toLowerCase().startsWith(l));
+  const good=x=>/google|natural|premium|enhanced|neural|online/i.test(x.name);
+  const male=x=>/\bmale\b|daniel|george|guy|ryan|james|arthur|aaron|fred|thomas|oliver|david|mark|en-us-x-(iom|iol|tpd)|en-gb-x-(gbd|rjs)/i.test(x.name+' '+x.voiceURI);
+  return (l==='en'&&(v.find(x=>male(x)&&good(x))||v.find(male)))||v.find(good)||v[0]||null}
 function speak(text,lang,done,alive){
   if(!synth){toast('This browser cannot read text aloud.');done();return}
-  const cs=chunks(text),v=pickVoice(lang);let i=0;
+  const cs=chunks(speechText(text,lang)),v=pickVoice(lang);let i=0;
   if(!v&&lang==='ar')toast('No Arabic voice on this device — install one in your phone’s speech settings.');
   const go=()=>{if(!alive())return;if(i>=cs.length){done();return}
-    const u=new SpeechSynthesisUtterance(cs[i++]);u.lang=lang==='ar'?'ar-SA':'en-GB';if(v)u.voice=v;u.rate=Math.min(1.3,cfg.speed);u.onend=go;u.onerror=go;synth.speak(u)};
+    const u=new SpeechSynthesisUtterance(cs[i++]);u.lang=lang==='ar'?'ar-SA':'en-GB';if(v)u.voice=v;u.rate=Math.min(1.3,cfg.speed*0.95);u.pitch=1;u.onend=go;u.onerror=go;synth.speak(u)};
   synth.cancel();setTimeout(go,60);
 }
 function play(fromI){
   unlock();
   if(fromI==null&&steps.length&&!playing&&idx<steps.length){ // resume
     playing=true;const st=steps[idx];
-    if(st.t!=='tf'&&au.getAttribute('src')===urlFor(st)&&au.currentTime>0&&!au.ended){++ptok;au.play().catch(()=>{});setPlayIcon();status();return}
+    if((st.t==='tf'?st.rec===1:au.getAttribute('src')===urlFor(st))&&au.currentTime>0&&!au.ended){++ptok;au.play().catch(()=>{});setPlayIcon();status();return}
     runStep();return}
   steps=buildSteps();if(!steps.length)return;
   if(fromI!=null){idx=Math.max(0,steps.findIndex(x=>x.i===fromI&&!x.ch))}else{idx=0}
   round=0;lastTf='';playing=true;runStep();
 }
-function pause(){playing=false;++ptok;clearTimeout(timer);au.pause();if(synth)synth.cancel();setPlayIcon();status()}
+function pause(){resetManual();playing=false;++ptok;clearTimeout(timer);au.pause();if(synth)synth.cancel();setPlayIcon();status()}
 function stop(done){playing=false;++ptok;clearTimeout(timer);au.pause();if(synth)synth.cancel();idx=0;round=0;steps=[];setPlayIcon();if(done){toast('Session complete. May Allah make it firm in your heart.');document.querySelectorAll('.v.now').forEach(c=>c.classList.remove('now'))}status()}
 function jump(d){
   if(!steps.length)steps=buildSteps();if(!steps.length)return;
@@ -534,9 +580,14 @@ $('#list').addEventListener('click',e=>{
   if(e.target.closest('.vplay')){if(playing&&curVerse()===i)pause();else play(i);return}
   const mb=e.target.closest('.mem');if(mb){if(mem[k])delete mem[k];else mem[k]=Date.now();store.set('mem',mem);mb.setAttribute('aria-pressed',!!mem[k]);summary();return}
   const sp=e.target.closest('.tfspeak');if(sp){
-    if(sp.dataset.on){if(synth)synth.cancel();++ptok;sp.dataset.on='';sp.innerHTML=ICON.speak+' Listen';return}
+    if(sp.dataset.on){++ptok;au.pause();if(synth)synth.cancel();resetManual();sp.dataset.on='';sp.innerHTML=ICON.speak+' Listen';return}
     pause();unlock();const tok=++ptok;sp.dataset.on='1';sp.innerHTML=ICON.pause+' Stop';
-    const tx=card.querySelector('.tft');speak(tx.textContent,tx.getAttribute('lang'),()=>{sp.dataset.on='';sp.innerHTML=ICON.speak+' Listen'},()=>tok===ptok);return}
+    const reset=()=>{sp.dataset.on='';sp.innerHTML=ICON.speak+' Listen'};
+    const tx=card.querySelector('.tft'),viaPhone=()=>speak(tx.textContent,tx.getAttribute('lang'),reset,()=>tok===ptok);
+    ikFile(cfg.tafsir,s,a).then(f=>{if(tok!==ptok)return;
+      if(!f){viaPhone();return}
+      manual={tok,reset,fallback:viaPhone};au.src=f.url;au.playbackRate=cfg.speed;au.play().catch(()=>{});}).catch(viaPhone);
+    return}
   if(cfg.hide&&e.target.closest('.arT'))card.classList.toggle('reveal');
 });
 $('#list').addEventListener('toggle',e=>{if(e.target.matches('.tf')&&e.target.open)fillTafsir(e.target.closest('.v'))},true);
