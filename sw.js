@@ -1,6 +1,7 @@
-// Qiyam service worker: keeps the app and the verses/tafsir you have opened available offline.
-const SHELL = 'qiyam-shell-v5';
+// Qiyam service worker: the app, the Quran text and tafsir you open, and any audio you download work offline.
+const SHELL = 'qiyam-shell-v6';
 const DATA = 'qiyam-data-v1';
+const AUDIO = 'qiyam-audio-v1';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'qiyam-ring-48.png', 'qiyam-ring-192.png', 'qiyam-ring-512.png'];
 
 self.addEventListener('install', e => {
@@ -9,35 +10,60 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(
-    keys.filter(k => k !== SHELL && k !== DATA).map(k => caches.delete(k))
+    keys.filter(k => ![SHELL, DATA, AUDIO].includes(k)).map(k => caches.delete(k))
   )).then(() => self.clients.claim()));
 });
 
-self.addEventListener('fetch', e => {
-  const url = new URL(e.request.url);
-  if (e.request.method !== 'GET') return;
-  // Audio streams straight from EveryAyah (range requests do not suit the cache).
-  if (url.hostname.endsWith('everyayah.com') || url.pathname.includes('/audio/')) return;
+// Serve a downloaded audio file, answering the player's byte-range requests from the saved copy.
+async function fromSaved(req, hit) {
+  const range = req.headers.get('range');
+  if (!range || hit.type === 'opaque' || hit.status !== 200) return hit;
+  const buf = await hit.arrayBuffer();
+  const m = /bytes=(\d*)-(\d*)/.exec(range) || [];
+  const size = buf.byteLength;
+  let start = m[1] ? +m[1] : 0, end = m[2] ? +m[2] : size - 1;
+  if (!m[1] && m[2]) { start = Math.max(0, size - +m[2]); end = size - 1; }
+  end = Math.min(end, size - 1);
+  return new Response(buf.slice(start, end + 1), {
+    status: 206,
+    headers: { 'Content-Type': hit.headers.get('Content-Type') || 'audio/mpeg', 'Content-Range': `bytes ${start}-${end}/${size}`,
+               'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' }
+  });
+}
 
-  // Quran text, tafsir and fonts never change: serve from cache first.
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+
+  // Audio: downloaded copies first, otherwise stream from the internet.
+  if (url.hostname.endsWith('everyayah.com') || (url.pathname.includes('/audio/') && url.pathname.endsWith('.mp3'))) {
+    e.respondWith(caches.open(AUDIO).then(async c => {
+      const hit = await c.match(url.href);
+      return hit ? fromSaved(req, hit) : fetch(req);
+    }));
+    return;
+  }
+
+  // Quran text, tafsir and fonts never change: cache first.
   if (url.hostname === 'api.alquran.cloud' || url.hostname === 'cdn.jsdelivr.net' ||
       url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     e.respondWith(caches.open(DATA).then(async c => {
-      const hit = await c.match(e.request);
+      const hit = await c.match(req);
       if (hit) return hit;
-      const res = await fetch(e.request);
-      if (res.ok || res.type === 'opaque') c.put(e.request, res.clone());
+      const res = await fetch(req);
+      if (res.ok || res.type === 'opaque') c.put(req, res.clone());
       return res;
     }));
     return;
   }
 
-  // The app itself: network first so updates arrive, cache when offline.
+  // The app and its index files: network first so updates arrive, saved copy when offline.
   if (url.origin === self.location.origin) {
-    e.respondWith(fetch(e.request).then(res => {
-      const copy = res.clone();
-      caches.open(SHELL).then(c => c.put(e.request, copy));
+    e.respondWith(fetch(req).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(url.pathname.includes('/audio/') ? DATA : SHELL).then(c => c.put(req, copy)); }
       return res;
-    }).catch(() => caches.match(e.request).then(r => r || caches.match('index.html'))));
+    }).catch(async () => (await caches.match(req, { ignoreSearch: true })) ||
+      (req.mode === 'navigate' ? caches.match('index.html', { ignoreSearch: true }) : Response.error())));
   }
 });

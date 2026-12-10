@@ -40,7 +40,7 @@ button{cursor:pointer}
 .top svg.pat{position:absolute;inset:0;width:100%;height:100%;opacity:.5}
 .top .wrap{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .brand h1{margin:0;font:700 40px/1.05 Amiri,serif;letter-spacing:.01em}
-.brand h1 span{font-family:'Amiri Quran',serif;color:var(--gold2);font-weight:400;margin-inline-start:10px;font-size:34px}
+.brand h1 span{font-family:'Amiri Quran',serif;color:var(--gold2);font-weight:400;margin-inline-start:10px;font-size:34px;line-height:1.6;display:inline-block;vertical-align:-4px}
 .brand p{margin:6px 0 0;color:#bcd2f0;font-size:15px;max-width:44ch}
 .topbtns{display:flex;gap:8px}
 .topbtns .btn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22);color:#eef5ff}
@@ -53,6 +53,7 @@ button{cursor:pointer}
       <p>Choose the verses you want to carry into your prayer. Read them, understand them, hear them, repeat them.</p>
     </div>
     <div class="topbtns">
+      <button class="btn" id="offBtn" aria-controls="offline" aria-expanded="false">Offline</button>
       <button class="btn" id="themeBtn" aria-label="Change theme">Theme: auto</button>
     </div>
   </div>
@@ -101,6 +102,53 @@ button{cursor:pointer}
 </section>
 
 <style>
+.offline{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:14px}
+.offline[hidden]{display:none}
+.offline h2{margin:0 0 4px;font:700 22px/1.3 Amiri,serif}
+.okline{display:flex;gap:8px;align-items:flex-start;font-size:15px;margin:6px 0}
+.okline i{flex:none;width:20px;height:20px;border-radius:50%;background:var(--gold);color:#fff;display:grid;place-items:center;font-style:normal;font-size:12px;margin-top:2px}
+.okline.wait i{background:var(--line);color:var(--mute)}
+.dlgrp{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.dlgrp h3{margin:0 0 8px;font-size:16px}
+.ckrow{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px}
+.ckrow input{flex:none;width:20px;height:20px;accent-color:var(--deep)}
+.dlrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.dlrow .btn{font-size:14px;flex:1 1 260px;text-align:start;padding:10px 16px;line-height:1.35}
+.dlprog{margin-top:12px;display:none}
+.dlprog.on{display:block}
+.dlprog .bar2{height:8px;border-radius:8px;background:var(--line);overflow:hidden}
+.dlprog .bar2 i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
+.dlprog p{margin:6px 0 0;font-size:14px;color:var(--mute)}
+.store{font-size:14px;color:var(--mute);margin:12px 0 0}
+</style>
+<section class="offline" id="offline" hidden aria-labelledby="offh">
+  <h2 id="offh">Use Qiyam offline</h2>
+  <p class="hint">Download what you need while you have internet. Downloaded verses play without a connection.</p>
+  <p class="okline" id="okApp"><i>✓</i><span>The app itself works offline.</span></p>
+  <p class="okline wait" id="okText"><i>…</i><span>Saving the full Quran text and Sahih International translation…</span></p>
+  <div class="dlgrp">
+    <h3 id="selH">This selection</h3>
+    <label class="ckrow"><input type="checkbox" id="dlRec" checked> <span id="dlRecL">Recitation</span></label>
+    <label class="ckrow"><input type="checkbox" id="dlEn" checked> English translation audio</label>
+    <label class="ckrow"><input type="checkbox" id="dlTf" checked> <span id="dlTfL">Tafsir text and narration</span></label>
+    <div class="dlrow"><button class="btn pri" id="dlSel" type="button">Download this selection</button></div>
+  </div>
+  <div class="dlgrp">
+    <h3>The whole Quran</h3>
+    <p class="hint" style="margin-bottom:4px">These are large. Use Wi-Fi.</p>
+    <div class="dlrow">
+      <button class="btn" id="dlAllRec" type="button">Recitation — <span id="dlAllRecN">reciter</span> (about 1 GB)</button>
+      <button class="btn" id="dlAllEn" type="button">English translation audio (about 250 MB)</button>
+      <button class="btn" id="dlAllTfA" type="button">Ibn Kathir narration (about 250 MB)</button>
+      <button class="btn" id="dlAllTfT" type="button">Tafsir text, all surahs (about 20 MB)</button>
+    </div>
+  </div>
+  <div class="dlprog" id="dlProg" role="status"><div class="bar2"><i id="dlBar"></i></div><p id="dlTxt"></p><div class="dlrow"><button class="btn" id="dlStop" type="button">Stop downloading</button></div></div>
+  <p class="store" id="storeTxt"></p>
+  <div class="dlrow"><button class="btn ghost" id="dlClear" type="button">Remove downloaded audio</button></div>
+</section>
+
+<style>
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;margin:22px 0 10px}
 .sum h3{margin:0;font:700 24px/1.2 Amiri,serif}
 .sum p{margin:2px 0 0;color:var(--mute);font-size:14px}
@@ -126,9 +174,9 @@ button{cursor:pointer}
 
 <style>
 .surahHead{margin:26px 0 12px;text-align:center}
-.surahHead .ar{font:400 30px/1.6 'Amiri Quran',serif;color:var(--gold)}
-.surahHead .en{font-size:14px;color:var(--mute);font-weight:600}
-.bism{text-align:center;font:400 28px/2 'Amiri Quran',serif;margin:4px 0 14px;color:var(--ink)}
+.surahHead .ar{font:400 30px/2.3 'Amiri Quran',serif;color:var(--gold);padding-bottom:4px}
+.surahHead .en{font-size:14px;line-height:1.4;color:var(--mute);font-weight:600;margin-top:2px}
+.bism{text-align:center;font:400 28px/2.4 'Amiri Quran',serif;margin:4px 0 14px;color:var(--ink)}
 .v{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px 14px;margin-bottom:14px;transition:background .3s,border-color .3s,box-shadow .3s}
 .v.now{background:var(--hl);border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 25%,transparent)}
 .vh{display:flex;align-items:center;gap:8px}
@@ -138,7 +186,7 @@ button{cursor:pointer}
 .vh .sp{flex:1}
 .ib{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;color:var(--ink)}
 .ib.mem[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#fff}
-.v .arT{font:400 var(--ar)/2.15 'Amiri Quran','Amiri',serif;direction:rtl;text-align:right;margin:12px 0 8px;word-spacing:.06em}
+.v .arT{font:400 var(--ar)/2.35 'Amiri Quran','Amiri',serif;direction:rtl;text-align:right;margin:14px 0 10px;word-spacing:.06em}
 .num{display:inline-grid;place-items:center;min-width:1.4em;height:1.4em;border:1.5px solid var(--gold);border-radius:50%;font:400 .5em/1 Amiri,serif;color:var(--gold);margin-inline-start:.25em;vertical-align:.3em;padding:0 .15em}
 .v .enT{margin:0 0 6px;font-size:17px;line-height:1.65}
 body.noEn .v .enT{display:none}
@@ -153,7 +201,7 @@ body.hide .v .arT{cursor:pointer}
 .tf summary::before{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .2s;margin-inline-end:4px}
 .tf[open] summary::before{transform:rotate(45deg)}
 .tft{white-space:pre-line;font-size:16px;line-height:1.7;max-height:60vh;overflow:auto;padding:4px 2px 8px}
-.tft[lang=ar]{direction:rtl;text-align:right;font:400 20px/2 Amiri,serif}
+.tft[lang=ar]{direction:rtl;text-align:right;font:400 20px/2.2 Amiri,serif}
 .tfnote{font-size:13px;color:var(--mute);margin:0 0 6px}
 .tfacts{display:flex;gap:8px;margin:6px 0 4px}
 .msg{color:var(--mute);text-align:center;padding:30px 0}
@@ -182,6 +230,16 @@ body.hide .v .arT{cursor:pointer}
 .panel .wide{grid-column:span 2}
 .panel .ck{display:flex;align-items:center;gap:10px;font-size:14px;color:#eef5ff;min-height:44px;grid-column:span 2}
 .panel .ck input{width:22px;height:22px;accent-color:var(--gold2)}
+.pgrp{grid-column:1/-1;display:grid;gap:8px;padding:4px 0 6px}
+.plab{font-size:12.5px;color:#b8cdeb}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:transparent;color:#eef5ff;font-size:14px;font-weight:600}
+.seg button[aria-pressed=true]{background:linear-gradient(160deg,#c5ebff,#6cc0ff);border-color:transparent;color:#0b2447}
+.stepper{display:flex;align-items:center;gap:6px;font-size:14px;color:#eef5ff}
+.stepper[hidden],.phint[hidden]{display:none}
+.stepper button{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#eef5ff;font-size:20px;line-height:1}
+.stepper input{width:64px;min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:#0c2a55;color:#eef5ff;text-align:center;font-size:16px}
+.phint{margin:0;font-size:13px;color:#b8cdeb}
 @media(max-width:600px){.panel{grid-template-columns:repeat(2,minmax(0,1fr))}.panel .wide,.panel .ck{grid-column:1/-1}}
 .toast{position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d1a15;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:30;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
@@ -205,8 +263,25 @@ body.hide .v .arT{cursor:pointer}
         <option value="en">Translation only</option>
         <option value="en-tf">Translation, then tafsir</option>
       </select></label>
-      <label>Repeat each verse<select data-cfg="reps" data-num></select></label>
-      <label>Repeat whole range<select data-cfg="rounds" data-num></select></label>
+      <div class="pgrp">
+        <span class="plab">Each verse</span>
+        <div class="seg" role="group" aria-label="Each verse">
+          <button type="button" data-rep="1">Read straight through</button>
+          <button type="button" data-rep="n">Repeat each verse</button>
+        </div>
+        <div class="stepper" id="repBox"><button type="button" data-inc="reps" data-d="-1" aria-label="Fewer repeats">−</button><input id="repIn" type="number" min="2" max="100" inputmode="numeric" aria-label="Times to repeat each verse"><button type="button" data-inc="reps" data-d="1" aria-label="More repeats">+</button><span>times</span></div>
+      </div>
+      <div class="pgrp">
+        <span class="plab">When the selection ends</span>
+        <div class="seg" role="group" aria-label="When the selection ends">
+          <button type="button" data-end="stop">Stop</button>
+          <button type="button" data-end="times">Play it again</button>
+          <button type="button" data-end="loop">Repeat until I stop</button>
+          <button type="button" data-end="onward">Continue reciting onward</button>
+        </div>
+        <div class="stepper" id="roundBox"><span>Play it</span><button type="button" data-inc="rounds" data-d="-1" aria-label="Fewer times">−</button><input id="roundIn" type="number" min="2" max="100" inputmode="numeric" aria-label="Times to play the selection"><button type="button" data-inc="rounds" data-d="1" aria-label="More times">+</button><span>times in total</span></div>
+        <p class="phint" id="onwardHint">Plays the rest of the surah, then the next surahs in order, through to An-Nas.</p>
+      </div>
       <label>Pause between<select data-cfg="gap" data-num><option value="0">None</option><option value="0.6">Short</option><option value="1.5">1.5 sec</option><option value="3">3 sec</option><option value="5">5 sec</option></select></label>
       <label>Speed<select data-cfg="speed" data-num><option value="0.75">0.75×</option><option value="0.9">0.9×</option><option value="1">1×</option><option value="1.1">1.1×</option><option value="1.25">1.25×</option></select></label>
       <label class="ck"><input type="checkbox" data-cfg="chain"> Link as I go (1, then 1–2, then 1–3 …)</label>
@@ -244,11 +319,12 @@ const TAFS=[
  {id:'ar-tafseer-al-qurtubi',n:'تفسير القرطبي — al-Qurtubi (Arabic)',l:'ar'},
  {id:'ar-tafsir-al-baghawi',n:'تفسير البغوي — al-Baghawi (Arabic)',l:'ar'}];
 const TAF=id=>TAFS.find(t=>t.id===id)||TAFS[0];
-const PRESETS=[['Al-Fatihah','1'],['Ayat al-Kursi','2:255'],['End of Al-Baqarah','2:285-286'],['Al-Kahf 1–10','18:1-10'],['Al-Mulk','67'],['Last ten surahs','105-114']];
+const PRESETS=[['Whole Quran — recite onward','1','onward'],['Al-Fatihah','1'],['Ayat al-Kursi','2:255'],['End of Al-Baqarah','2:285-286'],['Al-Kahf 1–10','18:1-10'],['Al-Mulk','67'],['Last ten surahs','105-114']];
 
 const store={get(k,d){try{const v=localStorage.getItem('qiyam.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('qiyam.'+k,JSON.stringify(v))}catch(e){}}};
-const DEF={reciter:RECITERS[0].id,mode:'ar',reps:3,rounds:0,gap:0.6,speed:1,chain:false,follow:true,tafsir:TAFS[0].id,ar:34,showEn:true,hide:false,theme:'auto'};
+const DEF={v:2,end:'stop',reciter:RECITERS[0].id,mode:'ar',reps:1,rounds:2,gap:0.6,speed:1,chain:false,follow:true,tafsir:TAFS[0].id,ar:34,showEn:true,hide:false,theme:'auto'};
 const cfg=Object.assign({},DEF,store.get('cfg',{}));
+if(cfg.v!==2){cfg.end=cfg.rounds===0?'loop':cfg.rounds>1?'times':'stop';if(cfg.rounds<2)cfg.rounds=2;cfg.reps=1;cfg.v=2;try{localStorage.setItem('qiyam.cfg',JSON.stringify(cfg))}catch(e){}}
 const save=()=>store.set('cfg',cfg);
 let mem=store.get('mem',{});
 let sets=store.get('sets',[]);
@@ -297,11 +373,19 @@ function describe(refs){
 
 /* ---------- data ---------- */
 const sCache={};
+const QAPI='https://api.alquran.cloud/v1/quran/';
+let fullP=null; // whole Quran text + translation, kept for offline use
+function loadFull(){
+  if(!fullP)fullP=Promise.all(['quran-uthmani','en.sahih'].map(e=>fetch(QAPI+e).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})))
+    .then(([a,e])=>({a:a.data.surahs,e:e.data.surahs})).catch(err=>{fullP=null;throw err});
+  return fullP;
+}
 function loadSurah(s){
   if(!sCache[s])sCache[s]=fetch(`https://api.alquran.cloud/v1/surah/${s}/editions/quran-uthmani,en.sahih`)
     .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
     .then(j=>{const d=j.data;const a=d.find(x=>x.edition.identifier==='quran-uthmani')||d[0];const e=d.find(x=>x.edition.identifier==='en.sahih')||d[1];
       return {name:a.name,ar:a.ayahs.map(x=>x.text),en:e.ayahs.map(x=>x.text)}})
+    .catch(()=>loadFull().then(f=>({name:f.a[s-1].name,ar:f.a[s-1].ayahs.map(x=>x.text),en:f.e[s-1].ayahs.map(x=>x.text)})))
     .catch(err=>{delete sCache[s];throw err});
   return sCache[s];
 }
@@ -312,9 +396,17 @@ function stripBism(s,a,t){
 }
 const tCache={};
 function cleanT(t){if(!t)return '';t=t.replace(/<br\s*\/?>|<\/p>|<\/h\d>/gi,'\n');const d=new DOMParser().parseFromString(t,'text/html');return (d.body.textContent||'').replace(/\r/g,'').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim()}
+const tSurah={};
+function tafSurah(id,s){ // a whole surah's tafsir in one file: used offline and for downloads
+  const k=id+'/'+s;
+  if(!tSurah[k])tSurah[k]=fetch(`${TBASE}${id}/${s}.json`).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
+    .then(d=>{const m={};(Array.isArray(d)?d:(d.ayahs||[])).forEach((x,i)=>m[+(x.ayah||i+1)]=cleanT(x.text||''));return m}).catch(e=>{delete tSurah[k];throw e});
+  return tSurah[k];
+}
 function tafRaw(id,s,a){
   const k=id+'/'+s+'/'+a;
-  if(!(k in tCache))tCache[k]=fetch(`${TBASE}${id}/${s}/${a}.json`).then(r=>{if(r.status===404)return {text:''};if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(j=>cleanT(j.text)).catch(e=>{delete tCache[k];throw e});
+  if(!(k in tCache))tCache[k]=fetch(`${TBASE}${id}/${s}/${a}.json`).then(r=>{if(r.status===404)return {text:''};if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(j=>cleanT(j.text))
+    .catch(()=>tafSurah(id,s).then(m=>m[a]||'')).catch(e=>{delete tCache[k];throw e});
   return tCache[k];
 }
 async function getTafsir(id,s,a){
@@ -393,7 +485,7 @@ function applyFocus(q,quiet){
   const {refs,errs}=parseFocus(q);
   if(errs.length){$('#err').textContent=`I could not read: ${errs.join(', ')}. Use forms like 2:255, 2:1-5, 67 or Mulk.`;if(!refs.length)return false}else $('#err').textContent='';
   if(!refs.length){$('#err').textContent='Please enter at least one verse.';return false}
-  if(refs.length>1500){$('#err').textContent='That is more than 1,500 verses. Please choose a smaller portion so you can focus.';return false}
+  if(refs.length>1500){$('#err').textContent='That is more than 1,500 verses. To recite the whole Quran, tap “Whole Quran — recite onward” below.';return false}
   stop();
   focus=refs;focusQ=q.trim();$('#q').value=focusQ;store.set('focus',focusQ);
   try{history.replaceState(null,'','#f='+encodeURIComponent(focusQ))}catch(e){}
@@ -404,7 +496,7 @@ function applyFocus(q,quiet){
 }
 function renderChips(){
   $('#chips').innerHTML=sets.map((x,i)=>`<span class="chip"><button class="btn ghost" style="min-height:36px;padding:0;border:0" data-q="${esc(x.q)}">${esc(x.name)}</button><button class="x" data-del="${i}" aria-label="Delete ${esc(x.name)}">×</button></span>`).join('')+
-   PRESETS.map(([n,q])=>`<button class="chip preset" data-q="${esc(q)}">${esc(n)}</button>`).join('');
+   PRESETS.map(([n,q,e])=>`<button class="chip preset" data-q="${esc(q)}"${e?` data-endmode="${e}"`:''}>${esc(n)}</button>`).join('');
 }
 
 /* ---------- player ---------- */
@@ -413,7 +505,8 @@ const synth=window.speechSynthesis||null;
 let steps=[],idx=0,round=0,playing=false,ptok=0,timer=0,lastTf='',unlocked=false;
 function buildSteps(){
   const out=[],m=cfg.mode,rec=m.startsWith('ar'),en=m.includes('en'),tf=m.includes('tf');
-  focus.forEach((_,i)=>{
+  focus.forEach(([s,a],i)=>{
+    if(rec&&a===1&&s!==1&&s!==9)out.push({t:'bism',i});
     if(rec)for(let k=0;k<cfg.reps;k++)out.push({t:'ar',i,k});
     if(en)for(let k=0;k<(rec?1:cfg.reps);k++)out.push({t:'en',i,k});
     if(tf)out.push({t:'tf',i});
@@ -422,16 +515,22 @@ function buildSteps(){
   return out;
 }
 const curVerse=()=>steps[idx]?steps[idx].i:0;
-const urlFor=st=>{const [s,a]=focus[st.i];return st.t==='en'?NARR+'en/'+p3(s)+p3(a)+'.mp3':AUDIO+cfg.reciter+'/'+p3(s)+p3(a)+'.mp3'};
+const urlFor=st=>{const [s,a]=focus[st.i];if(st.t==='bism')return AUDIO+cfg.reciter+'/001001.mp3';return st.t==='en'?NARR+'en/'+p3(s)+p3(a)+'.mp3':AUDIO+cfg.reciter+'/'+p3(s)+p3(a)+'.mp3'};
 function status(){
   const st=steps[idx];
-  if(!st||!focus.length){$('#pnow').textContent=focus.length?describe(focus):'Ready';$('#pdet').textContent=playing?'':'Press play to begin';$('#prog').style.width='0';return}
-  const [s,a]=focus[st.i],rd=`round ${round+1}${cfg.rounds?' of '+cfg.rounds:''}`;
+  if(!st||!focus.length){$('#pnow').textContent=focus.length?describe(focus):'Ready';$('#pdet').textContent=playing?'':planText();$('#prog').style.width='0';$('#ptime').textContent='';return}
+  const [s,a]=focus[st.i],rd=cfg.end==='times'?`time ${round+1} of ${cfg.rounds}`:cfg.end==='loop'?`time ${round+1} · until you stop`:cfg.end==='onward'?'reciting onward':'once through';
   $('#pnow').textContent=`${S[s-1].n} ${s}:${a}`;
   $('#pdet').textContent=st.t==='tf'?`Tafsir — ${TAF(cfg.tafsir).n}${st.rec===1?' · narrated':st.rec===0?' · phone voice':''} · ${rd}`:st.ch?`Linking verses · ${rd}`:
     st.t==='en'?`Translation${cfg.mode==='en'||cfg.mode==='en-tf'?` ${st.k+1} of ${cfg.reps}`:''} · ${rd}`:
-    `${RECITERS.find(r=>r.id===cfg.reciter).n} · ${st.k+1} of ${cfg.reps} · ${rd}`;
+    st.t==='bism'?`Bismillah · ${RECITERS.find(r=>r.id===cfg.reciter).n}`:
+    `${RECITERS.find(r=>r.id===cfg.reciter).n}${cfg.reps>1?` · ${st.k+1} of ${cfg.reps}`:''} · ${rd}`;
   if(st.t!=='tf'||st.rec!==1){$('#prog').style.width=((idx+1)/steps.length*100)+'%';$('#ptime').textContent=''}
+}
+function planText(){
+  const each=cfg.reps>1?`Each verse ${cfg.reps} times`:'Straight through';
+  const end={stop:'then stop',times:`whole selection ${cfg.rounds} times`,loop:'repeat until you stop',onward:'then continue onward'}[cfg.end];
+  return `${each} · ${end} · press play`;
 }
 function mark(i,scroll=true){
   document.querySelectorAll('.v.now').forEach(c=>c.classList.remove('now'));
@@ -471,7 +570,12 @@ $('.prog').addEventListener('click',e=>{const st=steps[idx];if(!st||st.t!=='tf'|
 function advance(tok){
   if(tok!==ptok||!playing)return;
   idx++;
-  if(idx>=steps.length){round++;if(cfg.rounds===0||round<cfg.rounds){idx=0;lastTf=''}else{stop(true);return}}
+  if(idx>=steps.length){
+    round++;
+    if(cfg.end==='loop'||(cfg.end==='times'&&round<cfg.rounds)){idx=0;lastTf=''}
+    else if(cfg.end==='onward'){goOnward(tok);return}
+    else{stop(true);return}
+  }
   timer=setTimeout(()=>{if(tok===ptok&&playing)runStep()},cfg.gap*1000);
 }
 function doTafsir(st,tok){
@@ -538,6 +642,17 @@ function jump(d){
   idx=Math.max(0,steps.findIndex(x=>x.i===t&&!x.ch));lastTf='';
   if(playing)runStep();else{mark(t);status()}
 }
+async function goOnward(tok){
+  const [ls,la]=focus[focus.length-1];
+  const q=la<S[ls-1].c?`${ls}:${la+1}-${S[ls-1].c}`:ls<114?String(ls+1):null;
+  if(!q){stop();toast('You have reached the end of the Quran. Sadaqallahul-Azeem.');return}
+  focus=parseFocus(q).refs;focusQ=q;$('#q').value=q;store.set('focus',q);
+  try{history.replaceState(null,'','#f='+encodeURIComponent(q))}catch(e){}
+  steps=[];idx=0;round=0;
+  await render();
+  if(tok!==ptok||!playing||!document.querySelector('.v'))return;
+  play(0);
+}
 function restartHere(){if(!steps.length)return;const v=curVerse();steps=buildSteps();idx=Math.max(0,steps.findIndex(x=>x.i===v&&!x.ch));if(playing)runStep();else status()}
 function media(st){
   if(!('mediaSession' in navigator))return;const [s,a]=focus[st.i];
@@ -555,17 +670,30 @@ function applyLook(){
   $('#tEn').setAttribute('aria-pressed',cfg.showEn);$('#tHide').setAttribute('aria-pressed',cfg.hide);
 }
 document.querySelector('[data-cfg=reciter]').innerHTML=RECITERS.map(r=>`<option value="${r.id}">${esc(r.n)}</option>`).join('');
-document.querySelector('[data-cfg=reps]').innerHTML=[1,2,3,5,7,10,15,20].map(n=>`<option value="${n}">${n===1?'Once':n+' times'}</option>`).join('');
-document.querySelector('[data-cfg=rounds]').innerHTML=[1,2,3,5,10].map(n=>`<option value="${n}">${n===1?'Once':n+' times'}</option>`).join('')+'<option value="0">Continuously</option>';
 $('#tafSel').innerHTML=TAFS.map(t=>`<option value="${t.id}">Tafsir: ${esc(t.n)}</option>`).join('');
 document.querySelectorAll('[data-cfg]').forEach(el=>{
   const k=el.dataset.cfg;
   if(el.type==='checkbox')el.checked=!!cfg[k];else el.value=String(cfg[k]);
   el.addEventListener('change',()=>{cfg[k]=el.type==='checkbox'?el.checked:('num' in el.dataset?Number(el.value):el.value);save();
+    syncOffline();
     if(['mode','reps','chain'].includes(k))restartHere();else if(k==='reciter'&&playing)runStep();else if(k==='speed'){au.playbackRate=cfg.speed}status()});
 });
+function syncPlan(){
+  document.querySelectorAll('[data-rep]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.rep==='1')===(cfg.reps<=1)));
+  document.querySelectorAll('[data-end]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.end===cfg.end));
+  $('#repBox').hidden=cfg.reps<=1;$('#roundBox').hidden=cfg.end!=='times';$('#onwardHint').hidden=cfg.end!=='onward';
+  $('#repIn').value=Math.max(2,cfg.reps);$('#roundIn').value=cfg.rounds;
+  if(!playing)status();
+}
+const clampN=v=>Math.max(2,Math.min(100,Math.round(+v)||2));
+document.querySelectorAll('[data-rep]').forEach(b=>b.onclick=()=>{cfg.reps=b.dataset.rep==='1'?1:Math.max(2,clampN($('#repIn').value));save();syncPlan();restartHere()});
+document.querySelectorAll('[data-end]').forEach(b=>b.onclick=()=>{cfg.end=b.dataset.end;save();syncPlan()});
+document.querySelectorAll('[data-inc]').forEach(b=>b.onclick=()=>{const k=b.dataset.inc;cfg[k]=clampN(cfg[k]+(+b.dataset.d));save();syncPlan();if(k==='reps')restartHere()});
+$('#repIn').onchange=e=>{cfg.reps=clampN(e.target.value);save();syncPlan();restartHere()};
+$('#roundIn').onchange=e=>{cfg.rounds=clampN(e.target.value);save();syncPlan()};
+syncPlan();
 $('#tafSel').value=cfg.tafsir;
-$('#tafSel').onchange=e=>{cfg.tafsir=e.target.value;save();setTafsirAll();lastTf=''};
+$('#tafSel').onchange=e=>{cfg.tafsir=e.target.value;save();setTafsirAll();lastTf='';syncOffline()};
 $('#tEn').onclick=()=>{cfg.showEn=!cfg.showEn;save();applyLook()};
 $('#tHide').onclick=()=>{cfg.hide=!cfg.hide;save();applyLook();document.querySelectorAll('.v.reveal').forEach(c=>c.classList.remove('reveal'));if(cfg.hide)toast('Arabic hidden after the first word. Tap a verse to check yourself.')};
 $('#aMinus').onclick=()=>{cfg.ar=Math.max(22,cfg.ar-2);save();applyLook()};
@@ -601,10 +729,83 @@ $('#pset').onclick=()=>applyFocus(pickQ());
 $('#padd').onclick=()=>applyFocus(focusQ?focusQ+', '+pickQ():pickQ());
 $('#chips').addEventListener('click',e=>{
   const d=e.target.closest('[data-del]');if(d){sets.splice(+d.dataset.del,1);store.set('sets',sets);renderChips();return}
-  const q=e.target.closest('[data-q]');if(q)applyFocus(q.dataset.q);
+  const q=e.target.closest('[data-q]');if(!q)return;
+  if(q.dataset.endmode){cfg.end=q.dataset.endmode;cfg.reps=1;cfg.chain=false;save();syncPlan();toast('Recitation will continue surah after surah until you stop it.')}
+  applyFocus(q.dataset.q);
 });
 $('#saveBtn').onclick=()=>{const f=$('#saveform');f.classList.toggle('on');if(f.classList.contains('on')){$('#savename').value=describe(focus);$('#savename').focus();$('.focus').scrollIntoView({behavior:'smooth'})}};
 $('#saveform').onsubmit=e=>{e.preventDefault();const n=$('#savename').value.trim();if(!n||!focusQ)return;sets=sets.filter(x=>x.name!==n);sets.unshift({name:n,q:focusQ});store.set('sets',sets);renderChips();$('#saveform').classList.remove('on');toast('Saved. It is now in your list above.')};
+
+/* ---------- offline ---------- */
+const AUDC='qiyam-audio-v1';
+const hasCache='caches' in window;
+const mb=b=>b>=1e9?(b/1e9).toFixed(2)+' GB':Math.max(0.1,b/1e6).toFixed(b<1e7?1:0)+' MB';
+async function showStorage(){
+  if(!navigator.storage||!navigator.storage.estimate)return;
+  try{const e=await navigator.storage.estimate();$('#storeTxt').textContent=`Storage used by Qiyam: ${mb(e.usage||0)} of about ${mb(e.quota||0)} available on this device.`}catch(e){}
+}
+async function prepText(){
+  try{await loadFull();$('#okText').classList.remove('wait');$('#okText').innerHTML='<i>✓</i><span>The full Quran text and Sahih International translation are saved for offline reading.</span>'}
+  catch(e){$('#okText').innerHTML='<i>…</i><span>The full Quran text will be saved the next time you are online.</span>'}
+}
+let dl=null;
+async function download(label,urls,extra){
+  if(!hasCache){toast('This browser cannot save files for offline use.');return}
+  if(dl){toast('A download is already running.');return}
+  try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}
+  const c=await caches.open(AUDC),todo=[...new Set(urls)],n=todo.length+(extra?extra.length:0);
+  dl={stop:false};let done=0,fail=0,bytes=0;
+  $('#dlProg').classList.add('on');
+  const show=()=>{$('#dlBar').style.width=(n?done/n*100:100)+'%';$('#dlTxt').textContent=`${label}: ${done} of ${n} files${bytes?' · '+mb(bytes):''}${fail?` · ${fail} could not be saved`:''}`};
+  show();
+  const one=async u=>{
+    try{
+      if(!(await c.match(u))){
+        let r;try{r=await fetch(u,{mode:'cors'})}catch(e){r=await fetch(u,{mode:'no-cors'})}
+        if(r.ok||r.type==='opaque'){await c.put(u,r.clone());bytes+=+(r.headers.get('content-length')||0)}else fail++;
+      }
+    }catch(e){fail++}
+    done++;show();
+  };
+  const work=async()=>{while(todo.length&&!dl.stop)await one(todo.shift())};
+  await Promise.all([work(),work(),work(),work()]);
+  if(extra)for(const f of extra){if(dl.stop)break;try{await f()}catch(e){fail++}done++;show()}
+  const stopped=dl.stop;dl=null;
+  $('#dlTxt').textContent=stopped?`Stopped. ${done} of ${n} files saved.`:fail?`Finished with ${fail} files not saved — try again on a stronger connection.`:`${label}: saved for offline use.`;
+  showStorage();
+}
+const recUrl=(s,a)=>AUDIO+cfg.reciter+'/'+p3(s)+p3(a)+'.mp3';
+const enUrl=(s,a)=>new URL(NARR+'en/'+p3(s)+p3(a)+'.mp3',location.href).href;
+async function tfUrls(refs){
+  const out=[];for(const [s,a] of refs){const f=await ikFile(cfg.tafsir,s,a);if(f)out.push(new URL(f.url,location.href).href)}return out;
+}
+function syncOffline(){
+  const R=RECITERS.find(r=>r.id===cfg.reciter).n;
+  $('#dlRecL').textContent='Recitation — '+R;$('#dlAllRecN').textContent=R;
+  $('#selH').textContent='This selection — '+describe(focus)+` (${focus.length} verses)`;
+  $('#dlTfL').textContent='Tafsir — '+TAF(cfg.tafsir).n+' (text, and narration where recorded)';
+}
+$('#offBtn').onclick=()=>{const o=$('#offline');o.hidden=!o.hidden;$('#offBtn').setAttribute('aria-expanded',!o.hidden);if(!o.hidden){syncOffline();showStorage();o.scrollIntoView({behavior:'smooth',block:'start'})}};
+$('#dlSel').onclick=async()=>{
+  const urls=[],refs=focus.slice(),bism=new Set();
+  if($('#dlRec').checked){refs.forEach(([s,a])=>{urls.push(recUrl(s,a));if(a===1&&s!==1&&s!==9)bism.add(recUrl(1,1))});urls.push(...bism)}
+  if($('#dlEn').checked)refs.forEach(([s,a])=>urls.push(enUrl(s,a)));
+  let extra=null;
+  if($('#dlTf').checked){urls.push(...await tfUrls(refs));const ss=[...new Set(refs.map(r=>r[0]))];extra=ss.map(s=>()=>tafSurah(cfg.tafsir,s))}
+  download('This selection',urls,extra);
+};
+const allRefs=()=>S.flatMap((x,i)=>Array.from({length:x.c},(_,j)=>[i+1,j+1]));
+$('#dlAllRec').onclick=()=>download('Whole Quran recitation',allRefs().map(([s,a])=>recUrl(s,a)));
+$('#dlAllEn').onclick=()=>download('Whole Quran translation audio',allRefs().map(([s,a])=>enUrl(s,a)));
+$('#dlAllTfA').onclick=async()=>{const ix=await loadIk();download('Ibn Kathir narration',Object.entries(ix).flatMap(([s,g])=>g.map(([a])=>new URL(`${NARR}tafsir-ik/${p3(+s)}_${p3(a)}.mp3`,location.href).href)))};
+$('#dlAllTfT').onclick=()=>download('Tafsir text',[],S.map((_,i)=>()=>tafSurah(cfg.tafsir,i+1)));
+$('#dlStop').onclick=()=>{if(dl)dl.stop=true};
+$('#dlClear').onclick=async e=>{
+  const b=e.currentTarget;
+  if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to remove all downloaded audio';setTimeout(()=>{b.dataset.sure='';b.textContent='Remove downloaded audio'},5000);return}
+  b.dataset.sure='';b.textContent='Remove downloaded audio';
+  if(hasCache)await caches.delete(AUDC);toast('Downloaded audio removed. Text stays available offline.');showStorage();
+};
 
 /* ---------- start ---------- */
 applyLook();renderChips();ps.value=1;syncPick();
@@ -612,8 +813,9 @@ let start=store.get('focus','1');
 const hm=location.hash.match(/^#f=(.+)$/);if(hm){try{start=decodeURIComponent(hm[1])}catch(e){}}
 if(!applyFocus(start,true))applyFocus('1',true);
 if(synth&&synth.onvoiceschanged!==undefined)synth.onvoiceschanged=()=>{};
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-window.Qiyam={parseFocus,buildSteps:()=>buildSteps(),get focus(){return focus},cfg};
+if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))navigator.serviceWorker.register('sw.js').catch(()=>{});
+setTimeout(prepText,2500);
+window.Qiyam={parseFocus,buildSteps:()=>buildSteps(),get focus(){return focus},cfg,au};
 }
 </script>
 </body>
