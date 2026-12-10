@@ -28,11 +28,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 99]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 98, 99]
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: narration
+          sparse-checkout: |
+            narration
+            data/timing
           filter: blob:none
       - uses: actions/setup-python@v5
         with:
@@ -49,7 +51,9 @@ jobs:
       - name: Align
         run: |
           cfg=narration/align.json
-          if [ "${{ matrix.shard }}" = "99" ]; then
+          if [ "${{ matrix.shard }}" = "98" ]; then
+            python narration/align.py official out
+          elif [ "${{ matrix.shard }}" = "99" ]; then
             python narration/align.py validate out/validation "$(jq -r .validate $cfg)"
           else
             python narration/align.py run "$(jq -r .slug $cfg)" "$(jq -r .base $cfg)" ${{ matrix.shard }} $SHARDS "$(jq -r .surahs $cfg)" "out/$(jq -r .slug $cfg)"

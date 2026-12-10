@@ -144,7 +144,8 @@ def shard(surahs, k, n):
 
 def run(slug, base, k, n, spec, out):
     os.makedirs(out, exist_ok=True)
-    for s in shard(parse(spec), k, n):
+    todo = [s for s in parse(spec) if not os.path.exists(f"data/timing/{slug}/{s:03d}.json")]
+    for s in shard(todo, k, n):
         t = time.time()
         with tempfile.TemporaryDirectory() as tmp:
             try:
@@ -157,6 +158,7 @@ def run(slug, base, k, n, spec, out):
 
 def validate(out, spec):
     """Align Alafasy and compare verse starts with mp3quran's published timings (read 123)."""
+    if not parse(spec): return
     os.makedirs(out, exist_ok=True)
     report = {}
     for s in parse(spec):
@@ -171,6 +173,21 @@ def validate(out, spec):
         print("VALIDATE", s, rep, flush=True)
     json.dump(report, open(os.path.join(out, "validation.json"), "w"), indent=1)
 
+def official(out):
+    """Copy mp3quran's published verse timings (Alafasy 123, Yasser Al-Dosari 92) into our format."""
+    for slug, read in (("alafasy", 123), ("yasser-dosari", 92)):
+        d = os.path.join(out, slug); os.makedirs(d, exist_ok=True)
+        for s in range(1, 115):
+            try: rows = get(f"https://www.mp3quran.net/api/v3/ayat_timing?surah={s}&read={read}")
+            except Exception as e: print("FAILED official", slug, s, e, flush=True); continue
+            by = {int(x["ayah"]): (x["start_time"] / 1000, x["end_time"] / 1000) for x in rows}
+            v = [[round(by[a][0], 2), round(by[a][1], 2)] for a in range(1, COUNTS[s - 1] + 1) if a in by]
+            if len(v) != COUNTS[s - 1]: print("incomplete", slug, s, len(v), flush=True); continue
+            b = [round(by[0][0], 2), round(by[0][1], 2)] if 0 in by else None
+            json.dump({"s": s, "b": b, "v": v}, open(os.path.join(d, f"{s:03d}.json"), "w"), separators=(",", ":"))
+        print("official", slug, "done", flush=True)
+
 if __name__ == "__main__":
+    if sys.argv[1] == "official": official(sys.argv[2]); sys.exit()
     if sys.argv[1] == "run": run(sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]), sys.argv[6], sys.argv[7])
     elif sys.argv[1] == "validate": validate(sys.argv[2], sys.argv[3])

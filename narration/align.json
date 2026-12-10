@@ -1,6 +1,6 @@
 {
   "slug": "asim-luhaidan",
   "base": "https://cdn.mp3quran.net/audio/asim-luhaidan/r1/",
-  "surahs": "1,2,67,112",
-  "validate": "1,67,112,36,2"
+  "surahs": "1-114",
+  "validate": ""
 }

@@ -79,7 +79,22 @@ button{cursor:pointer}
 .saveform input{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
 @media(max-width:600px){.pick{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pick label:first-child{grid-column:1/-1}.brand h1{font-size:34px}}
 </style>
-<main class="wrap">
+<style>
+.tabs{display:flex;gap:6px;margin:-14px auto 0;position:relative;z-index:2;max-width:860px;padding:0 max(16px,env(safe-area-inset-left))}
+.tabs button{flex:1;min-height:50px;border-radius:16px 16px 0 0;border:1px solid var(--line);border-bottom:0;background:color-mix(in srgb,var(--card) 70%,var(--bg));font-weight:700;font-size:16px;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 -8px 20px -14px rgba(11,36,71,.5)}
+.tabs + main .focus{margin-top:0;border-top-left-radius:0;border-top-right-radius:0}
+.rchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.rchips::-webkit-scrollbar{display:none}
+.rchips button{flex:none;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:transparent;color:#eef5ff;font-size:13px;font-weight:600}
+.rchips button[aria-pressed=true]{background:#eef5ff;color:#0b2447;border-color:transparent}
+.rchips .lab{flex:none;align-self:center;font-size:12.5px;color:#b8cdeb;margin-inline-end:2px}
+</style>
+<nav class="tabs" role="tablist" aria-label="Qiyam views">
+  <button role="tab" id="tabFocus" aria-selected="true" aria-controls="focusView">Focus &amp; memorise</button>
+  <button role="tab" id="tabRadio" aria-selected="false" aria-controls="radioView">Quran Radio</button>
+</nav>
+<main class="wrap" id="focusView">
 <section class="focus" aria-labelledby="fh">
   <h2 id="fh">What do you want to focus on?</h2>
   <p class="hint">Type references, or pick below. Examples: <b>2:255</b> · <b>2:284-286</b> · <b>67</b> · <b>Kahf 1-10</b> · <b>112-114</b> · several at once, separated by commas.</p>
@@ -137,7 +152,8 @@ button{cursor:pointer}
     <h3>The whole Quran</h3>
     <p class="hint" style="margin-bottom:4px">These are large. Use Wi-Fi.</p>
     <div class="dlrow">
-      <button class="btn" id="dlAllRec" type="button">Recitation — <span id="dlAllRecN">reciter</span> (about 1 GB)</button>
+      <button class="btn" id="dlAllRadio" type="button">Quran Radio — all 114 surahs, <span id="dlAllRadN">reciter</span> (about 1–1.5 GB)</button>
+      <button class="btn" id="dlAllRec" type="button">Focus — verse-by-verse recitation, <span id="dlAllRecN">reciter</span> (about 1 GB)</button>
       <button class="btn" id="dlAllEn" type="button">English translation audio (about 250 MB)</button>
       <button class="btn" id="dlAllTfA" type="button">Ibn Kathir narration (about 250 MB)</button>
       <button class="btn" id="dlAllTfT" type="button">Tafsir text, all surahs (about 20 MB)</button>
@@ -211,6 +227,51 @@ body.hide .v .arT{cursor:pointer}
 </main>
 
 <style>
+.radio{max-width:860px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left))}
+.radio[hidden]{display:none}
+.rcard{background:var(--grad);color:#eef5ff;border-radius:0 0 22px 22px;padding:22px 18px 18px;position:relative;overflow:hidden;box-shadow:0 18px 40px -22px rgba(11,36,71,.7)}
+.rcard .rar{font:400 40px/2.1 'Amiri Quran',serif;color:#8fd2ff;text-align:center;position:relative}
+.rcard .ren{text-align:center;font-weight:700;font-size:17px;position:relative}
+.rcard .rmeta{text-align:center;font-size:14px;color:#b8cdeb;margin-top:2px;position:relative}
+.rverse{margin-top:14px;background:rgba(255,255,255,.08);border-radius:16px;padding:12px 14px;position:relative;min-height:60px}
+.rverse[hidden]{display:none}
+.rverse .va{font:400 26px/2.2 'Amiri Quran',serif;direction:rtl;text-align:right}
+.rverse .ve{font-size:15px;color:#d7e6fa;margin-top:2px}
+.rverse .vn{font-size:12.5px;color:#b8cdeb;font-weight:700}
+.rrow{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:14px;position:relative}
+.pb[hidden]{display:none}
+.rrow button{min-height:38px;padding:0 13px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:transparent;color:#eef5ff;font-size:13.5px;font-weight:600}
+.rrow button[aria-pressed=true]{background:#eef5ff;color:#0b2447;border-color:transparent}
+.rlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:18px 0 30px}
+.rlist button{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);text-align:start}
+.rlist button[aria-current=true]{border-color:var(--gold);background:var(--hl)}
+.rlist .no{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--deep) 12%,transparent);color:var(--deep);font-weight:700;font-size:13px}
+:root[data-theme=dark] .rlist .no{color:#8fd2ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .rlist .no{color:#8fd2ff}}
+.rlist .nm{flex:1;font-weight:600;font-size:15px;line-height:1.3}
+.rlist .nm small{display:block;font-weight:500;color:var(--mute);font-size:12.5px}
+.rlist .na{flex:none;font:400 20px/1.9 'Amiri Quran',serif;color:var(--gold)}
+.rfind{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px;margin-top:18px}
+</style>
+<section class="radio" id="radioView" hidden aria-label="Quran Radio">
+  <div class="rcard">
+    <svg class="pat" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;opacity:.35"><rect width="100%" height="100%" fill="url(#st)"/></svg>
+    <div class="rar" id="rAr" lang="ar">سُورَةُ الفَاتِحَةِ</div>
+    <div class="ren" id="rEn">1. Al-Fatihah</div>
+    <div class="rmeta" id="rMeta">7 verses</div>
+    <div class="rverse" id="rVerse" hidden><div class="vn" id="rVn"></div><div class="va" id="rVa" lang="ar"></div><div class="ve" id="rVe"></div></div>
+    <div class="rrow" role="group" aria-label="After this surah" id="rRep">
+      <button type="button" data-rrep="on">Play on</button>
+      <button type="button" data-rrep="surah">Repeat this surah</button>
+      <button type="button" data-rrep="all">Repeat whole Quran</button>
+      <button type="button" data-rrep="stop">Stop after surah</button>
+    </div>
+  </div>
+  <input class="rfind" id="rFind" type="search" placeholder="Find a surah — name or number" aria-label="Find a surah">
+  <div class="rlist" id="rList"></div>
+</section>
+
+<style>
 .player{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--grad);color:#eef5ff;padding:10px 0 calc(10px + env(safe-area-inset-bottom));box-shadow:0 -12px 30px -14px rgba(5,20,45,.55)}
 .player .wrap{display:grid;gap:8px}
 .prog{height:14px;padding:5px 0;background:none;cursor:pointer}.prog i{border-radius:3px}.prog::before{content:"";display:block;height:4px;margin-bottom:-4px;background:rgba(255,255,255,.16);border-radius:3px}
@@ -246,6 +307,7 @@ body.hide .v .arT{cursor:pointer}
 </style>
 <section class="player" aria-label="Recitation player">
   <div class="wrap">
+    <div class="rchips" id="recChips" role="group" aria-label="Reciter"></div>
     <div class="prog" aria-hidden="true"><i id="prog"></i></div>
     <div class="prow">
       <div class="pinfo"><b id="pnow">Ready</b><span id="pdet">Press play to begin</span><span id="ptime"></span></div>
@@ -302,7 +364,16 @@ const NAMES="Al-Fatihah|Al-Baqarah|Al-'Imran|An-Nisa|Al-Ma'idah|Al-An'am|Al-A'ra
 const COUNTS=[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
 const S=NAMES.map((n,i)=>({n,c:COUNTS[i]}));
 
-const RECITERS=[{id:'Alafasy_128kbps',n:'Mishary Rashid Alafasy'},{id:'Yasser_Ad-Dussary_128kbps',n:'Yasser Al-Dosari'}];
+const MP3Q='https://cdn.mp3quran.net/audio/';
+const RECITERS=[ // ayah: verse-by-verse files; surah: whole-surah files; t: verse-timing folder (data/timing/...)
+  {id:'Alafasy_128kbps',n:'Mishary Rashid Alafasy',sh:'Alafasy',surah:MP3Q+'mishary-alafasy/r1/',t:'alafasy'},
+  {id:'asim-luhaidan',n:'Asim Al-Luhaidan',sh:'Asim Al-Luhaidan',surah:MP3Q+'asim-luhaidan/r1/',t:'asim-luhaidan',timed:1},
+  {id:'Yasser_Ad-Dussary_128kbps',n:'Yasser Al-Dosari',sh:'Al-Dosari',surah:MP3Q+'yasser-dosari/r1/',t:'yasser-dosari'}];
+const REC=()=>RECITERS.find(r=>r.id===cfg.reciter)||RECITERS[0];
+const tmCache={};
+function loadTiming(slug,s){const k=slug+'/'+s;
+  if(!tmCache[k])tmCache[k]=fetch(`data/timing/${slug}/${p3(s)}.json`).then(r=>{if(!r.ok)throw new Error('none');return r.json()}).catch(e=>{delete tmCache[k];throw e});
+  return tmCache[k]}
 const NARR='audio/'; // recorded English narration (translation + Ibn Kathir), same site
 const AUDIO='https://everyayah.com/data/';
 const TBASE='https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/';
@@ -328,7 +399,7 @@ if(cfg.v!==2){cfg.end=cfg.rounds===0?'loop':cfg.rounds>1?'times':'stop';if(cfg.r
 const save=()=>store.set('cfg',cfg);
 let mem=store.get('mem',{});
 let sets=store.get('sets',[]);
-let focus=[],focusQ='',meta={};
+let focus=[],focusQ='',meta={},view='focus';
 
 /* ---------- toast ---------- */
 let tt=0;
@@ -515,16 +586,17 @@ function buildSteps(){
   return out;
 }
 const curVerse=()=>steps[idx]?steps[idx].i:0;
-const urlFor=st=>{const [s,a]=focus[st.i];if(st.t==='bism')return AUDIO+cfg.reciter+'/001001.mp3';return st.t==='en'?NARR+'en/'+p3(s)+p3(a)+'.mp3':AUDIO+cfg.reciter+'/'+p3(s)+p3(a)+'.mp3'};
+const urlFor=st=>{const [s,a]=focus[st.i];if(st.t!=='en'&&REC().timed)return REC().surah+p3(s)+'.mp3';if(st.t==='bism')return AUDIO+cfg.reciter+'/001001.mp3';return st.t==='en'?NARR+'en/'+p3(s)+p3(a)+'.mp3':AUDIO+cfg.reciter+'/'+p3(s)+p3(a)+'.mp3'};
 function status(){
+  if(view==='radio'){rStatus();return}
   const st=steps[idx];
   if(!st||!focus.length){$('#pnow').textContent=focus.length?describe(focus):'Ready';$('#pdet').textContent=playing?'':planText();$('#prog').style.width='0';$('#ptime').textContent='';return}
   const [s,a]=focus[st.i],rd=cfg.end==='times'?`time ${round+1} of ${cfg.rounds}`:cfg.end==='loop'?`time ${round+1} · until you stop`:cfg.end==='onward'?'reciting onward':'once through';
   $('#pnow').textContent=`${S[s-1].n} ${s}:${a}`;
   $('#pdet').textContent=st.t==='tf'?`Tafsir — ${TAF(cfg.tafsir).n}${st.rec===1?' · narrated':st.rec===0?' · phone voice':''} · ${rd}`:st.ch?`Linking verses · ${rd}`:
     st.t==='en'?`Translation${cfg.mode==='en'||cfg.mode==='en-tf'?` ${st.k+1} of ${cfg.reps}`:''} · ${rd}`:
-    st.t==='bism'?`Bismillah · ${RECITERS.find(r=>r.id===cfg.reciter).n}`:
-    `${RECITERS.find(r=>r.id===cfg.reciter).n}${cfg.reps>1?` · ${st.k+1} of ${cfg.reps}`:''} · ${rd}`;
+    st.t==='bism'?`Bismillah · ${REC().n}`:
+    `${REC().n}${cfg.reps>1?` · ${st.k+1} of ${cfg.reps}`:''} · ${rd}`;
   if(st.t!=='tf'||st.rec!==1){$('#prog').style.width=((idx+1)/steps.length*100)+'%';$('#ptime').textContent=''}
 }
 function planText(){
@@ -537,7 +609,7 @@ function mark(i,scroll=true){
   const c=document.getElementById('v'+i);if(!c)return;c.classList.add('now');
   if(scroll&&cfg.follow){const r=c.getBoundingClientRect();if(r.top<70||r.bottom>innerHeight-150)c.scrollIntoView({behavior:'smooth',block:'center'})}
 }
-function setPlayIcon(){$('#bPlay').innerHTML=playing?ICON.pause:ICON.play;$('#bPlay').setAttribute('aria-label',playing?'Pause':'Play');
+function setPlayIcon(){if(view==='radio')return;$('#bPlay').innerHTML=playing?ICON.pause:ICON.play;$('#bPlay').setAttribute('aria-label',playing?'Pause':'Play');
   document.querySelectorAll('.vplay').forEach(b=>b.innerHTML=ICON.play);
   if(playing){const b=document.querySelector(`#v${curVerse()} .vplay`);if(b)b.innerHTML=ICON.pause}
   if('mediaSession' in navigator)navigator.mediaSession.playbackState=playing?'playing':'paused'}
@@ -548,13 +620,32 @@ function runStep(){
   mark(st.i);status();setPlayIcon();media(st);
   if(st.t==='tf'){au.pause();doTafsir(st,tok);return}
   if(synth)synth.cancel();
+  seg=null;
+  if(st.t!=='en'&&REC().timed){playSeg(st,tok);return}
   au.src=urlFor(st);au.playbackRate=cfg.speed;
   const p=au.play();if(p)p.catch(()=>{if(tok===ptok&&playing){playing=false;setPlayIcon();toast('Tap play to start the audio.')}});
-  const nx=steps.slice(idx+1).find(x=>x.t!=='tf');if(nx){const u=urlFor(nx);if(pre.src!==u)pre.src=u}
+  const nx=steps.slice(idx+1).find(x=>x.t!=='tf');if(nx){const u=urlFor(nx);if(pre.src!==u&&u!==au.src)pre.src=u}
 }
+// Whole-surah reciters (Sheikh Asim): play one verse out of the surah file using its verse timings.
+let seg=null,warnedTiming=false;
+async function playSeg(st,tok){
+  const [s,a]=focus[st.i],R=REC();let tm=null;
+  try{tm=await loadTiming(R.t,s)}catch(e){}
+  if(tok!==ptok)return;
+  const span=tm&&(st.t==='bism'?tm.b:tm.v[a-1]);
+  if(!span){
+    if(st.t==='bism'&&tm){advance(tok);return}
+    if(!warnedTiming){warnedTiming=true;toast(`Verse timings for ${R.sh} in this surah are not ready yet — playing Alafasy for these verses.`)}
+    au.src=AUDIO+'Alafasy_128kbps/'+(st.t==='bism'?'001001':p3(s)+p3(a))+'.mp3';au.playbackRate=cfg.speed;au.play().catch(()=>{});return}
+  const url=R.surah+p3(s)+'.mp3';au.playbackRate=cfg.speed;
+  const go=()=>{if(tok!==ptok)return;au.currentTime=span[0];seg={end:span[1],tok};au.play().catch(()=>{if(tok===ptok&&playing){playing=false;setPlayIcon();toast('Tap play to start the audio.')}})};
+  if(au.getAttribute('src')===url&&au.readyState>=1)go();
+  else{au.src=url;au.addEventListener('loadedmetadata',go,{once:true})}
+}
+setInterval(()=>{if(seg&&playing&&!au.paused&&au.currentTime>=seg.end){const t=seg.tok;seg=null;au.pause();advance(t)}},50);
 let manual=null;
 function resetManual(){if(manual){manual.reset();manual=null}}
-au.addEventListener('ended',()=>{if(manual&&manual.tok===ptok){resetManual();return}advance(ptok)});
+au.addEventListener('ended',()=>{if(manual&&manual.tok===ptok){resetManual();return}seg=null;advance(ptok)});
 au.addEventListener('error',()=>{
   if(manual&&manual.tok===ptok){const m=manual;manual=null;m.fallback();return}
   if(!playing||!au.getAttribute('src'))return;
@@ -562,10 +653,12 @@ au.addEventListener('error',()=>{
   if(st&&st.t==='en'){const [s,a]=focus[st.i];speak(meta[s].en[a-1],'en',()=>advance(tok),()=>tok===ptok&&playing);return}
   if(st&&st.t==='tf'){st.rec=0;status();speakTafsir(st,tok);return}
   toast('This audio could not be loaded. Moving on.');advance(tok)});
-au.addEventListener('timeupdate',()=>{const st=steps[idx];if(!playing||!st||st.t!=='tf'||!au.duration)return;
+au.addEventListener('timeupdate',()=>{const st=steps[idx];if(view==='radio'||!playing||!st||st.t!=='tf'||!au.duration)return;
   $('#prog').style.width=(au.currentTime/au.duration*100)+'%';$('#ptime').textContent=fmt(au.currentTime)+' / '+fmt(au.duration)});
 const fmt=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0');
-$('.prog').addEventListener('click',e=>{const st=steps[idx];if(!st||st.t!=='tf'||st.rec!==1||!au.duration)return;
+$('.prog').addEventListener('click',e=>{
+  if(view==='radio'){if(!ra.duration)return;const r=e.currentTarget.getBoundingClientRect();ra.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*ra.duration;return}
+  const st=steps[idx];if(!st||st.t!=='tf'||st.rec!==1||!au.duration)return;
   const r=e.currentTarget.getBoundingClientRect();au.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*au.duration});
 function advance(tok){
   if(tok!==ptok||!playing)return;
@@ -625,10 +718,10 @@ function speak(text,lang,done,alive){
   synth.cancel();setTimeout(go,60);
 }
 function play(fromI){
-  unlock();
+  unlock();if(typeof rPause==='function')rPause();setMediaFor('focus');
   if(fromI==null&&steps.length&&!playing&&idx<steps.length){ // resume
     playing=true;const st=steps[idx];
-    if((st.t==='tf'?st.rec===1:au.getAttribute('src')===urlFor(st))&&au.currentTime>0&&!au.ended){++ptok;au.play().catch(()=>{});setPlayIcon();status();return}
+    if((st.t==='tf'?st.rec===1:au.getAttribute('src')===urlFor(st))&&au.currentTime>0&&!au.ended){++ptok;if(seg)seg.tok=ptok;au.play().catch(()=>{});setPlayIcon();status();return}
     runStep();return}
   steps=buildSteps();if(!steps.length)return;
   if(fromI!=null){idx=Math.max(0,steps.findIndex(x=>x.i===fromI&&!x.ch))}else{idx=0}
@@ -656,9 +749,15 @@ async function goOnward(tok){
 function restartHere(){if(!steps.length)return;const v=curVerse();steps=buildSteps();idx=Math.max(0,steps.findIndex(x=>x.i===v&&!x.ch));if(playing)runStep();else status()}
 function media(st){
   if(!('mediaSession' in navigator))return;const [s,a]=focus[st.i];
-  try{navigator.mediaSession.metadata=new MediaMetadata({title:`${S[s-1].n} ${s}:${a}`,artist:st.t==='en'?'Sahih International':RECITERS.find(r=>r.id===cfg.reciter).n,album:'Qiyam'})}catch(e){}
+  try{navigator.mediaSession.metadata=new MediaMetadata({title:`${S[s-1].n} ${s}:${a}`,artist:st.t==='en'?'Sahih International':REC().n,album:'Qiyam'})}catch(e){}
 }
-if('mediaSession' in navigator){const ms=navigator.mediaSession;[['play',()=>play()],['pause',pause],['nexttrack',()=>jump(1)],['previoustrack',()=>jump(-1)]].forEach(([k,f])=>{try{ms.setActionHandler(k,f)}catch(e){}})}
+function setMediaFor(kind){
+  if(!('mediaSession' in navigator))return;const ms=navigator.mediaSession;
+  const h=kind==='radio'?[['play',()=>rPlay()],['pause',()=>rPause()],['nexttrack',()=>rStep(1)],['previoustrack',()=>rStep(-1)]]
+                        :[['play',()=>play()],['pause',pause],['nexttrack',()=>jump(1)],['previoustrack',()=>jump(-1)]];
+  h.forEach(([k,f])=>{try{ms.setActionHandler(k,f)}catch(e){}});
+}
+setMediaFor('focus');
 
 /* ---------- settings & UI binding ---------- */
 function applyLook(){
@@ -676,7 +775,8 @@ document.querySelectorAll('[data-cfg]').forEach(el=>{
   if(el.type==='checkbox')el.checked=!!cfg[k];else el.value=String(cfg[k]);
   el.addEventListener('change',()=>{cfg[k]=el.type==='checkbox'?el.checked:('num' in el.dataset?Number(el.value):el.value);save();
     syncOffline();
-    if(['mode','reps','chain'].includes(k))restartHere();else if(k==='reciter'&&playing)runStep();else if(k==='speed'){au.playbackRate=cfg.speed}status()});
+    if(k==='reciter'){setReciter(cfg.reciter);return}
+    if(['mode','reps','chain'].includes(k))restartHere();else if(k==='speed'){au.playbackRate=cfg.speed;ra.playbackRate=cfg.speed}status()});
 });
 function syncPlan(){
   document.querySelectorAll('[data-rep]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.rep==='1')===(cfg.reps<=1)));
@@ -699,8 +799,8 @@ $('#tHide').onclick=()=>{cfg.hide=!cfg.hide;save();applyLook();document.querySel
 $('#aMinus').onclick=()=>{cfg.ar=Math.max(22,cfg.ar-2);save();applyLook()};
 $('#aPlus').onclick=()=>{cfg.ar=Math.min(60,cfg.ar+2);save();applyLook()};
 $('#themeBtn').onclick=()=>{cfg.theme={auto:'light',light:'dark',dark:'auto'}[cfg.theme];save();applyLook()};
-$('#bPlay').onclick=()=>playing?pause():play();
-$('#bPrev').onclick=()=>jump(-1);$('#bNext').onclick=()=>jump(1);
+$('#bPlay').onclick=()=>view==='radio'?(ra.paused?rPlay():rPause()):(playing?pause():play());
+$('#bPrev').onclick=()=>view==='radio'?rStep(-1):jump(-1);$('#bNext').onclick=()=>view==='radio'?rStep(1):jump(1);
 $('#bSet').onclick=()=>{const p=$('#panel');p.classList.toggle('on');$('#bSet').setAttribute('aria-expanded',p.classList.contains('on'))};
 
 $('#list').addEventListener('click',e=>{
@@ -735,6 +835,100 @@ $('#chips').addEventListener('click',e=>{
 });
 $('#saveBtn').onclick=()=>{const f=$('#saveform');f.classList.toggle('on');if(f.classList.contains('on')){$('#savename').value=describe(focus);$('#savename').focus();$('.focus').scrollIntoView({behavior:'smooth'})}};
 $('#saveform').onsubmit=e=>{e.preventDefault();const n=$('#savename').value.trim();if(!n||!focusQ)return;sets=sets.filter(x=>x.name!==n);sets.unshift({name:n,q:focusQ});store.set('sets',sets);renderChips();$('#saveform').classList.remove('on');toast('Saved. It is now in your list above.')};
+
+/* ---------- reciter chips (shared) ---------- */
+function renderRecChips(){
+  $('#recChips').innerHTML='<span class="lab">Reciter</span>'+RECITERS.map(r=>`<button type="button" data-rc="${r.id}" aria-pressed="${r.id===cfg.reciter}">${esc(r.sh)}</button>`).join('');
+  const sel=document.querySelector('[data-cfg=reciter]');if(sel)sel.value=cfg.reciter;
+}
+$('#recChips').addEventListener('click',e=>{const b=e.target.closest('[data-rc]');if(!b||b.dataset.rc===cfg.reciter)return;setReciter(b.dataset.rc)});
+function setReciter(id){
+  const before=view==='radio'?rVerseNow():null;
+  cfg.reciter=id;save();renderRecChips();syncOffline();warnedTiming=false;
+  if(view==='radio')rSwitchReciter(before);
+  else if(playing){const st=steps[idx];if(st&&st.t!=='en'&&st.t!=='tf')runStep()}
+  status();
+}
+
+/* ---------- Quran Radio: whole surahs, one after another ---------- */
+const ra=new Audio();ra.preload='auto';
+let rs=store.get('rs',1),rtm=null,rFollow=0,rMeta=null;
+if(!cfg.rrep)cfg.rrep='on';
+function rUrl(s){return REC().surah+p3(s)+'.mp3'}
+function rShow(){
+  $('#rEn').textContent=`${rs}. ${S[rs-1].n}`;$('#rMeta').textContent=`${S[rs-1].c} verses · ${REC().n}`;
+  loadSurah(rs).then(m=>{if(m&&rs)$('#rAr').textContent=m.name}).catch(()=>{});
+  document.querySelectorAll('#rList [data-rs]').forEach(b=>b.setAttribute('aria-current',+b.dataset.rs===rs));
+  document.querySelectorAll('[data-rrep]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rrep===cfg.rrep));
+  rStatus();
+}
+function rStatus(){
+  if(view!=='radio')return;
+  $('#pnow').textContent=`${S[rs-1].n} · Quran Radio`;
+  const mode={on:'playing on',surah:'repeating this surah',all:'repeating the whole Quran',stop:'stops after this surah'}[cfg.rrep];
+  $('#pdet').textContent=`${REC().n} · ${mode}`;
+}
+async function rLoadTiming(){
+  rtm=null;$('#rVerse').hidden=true;
+  try{const [t,m]=await Promise.all([loadTiming(REC().t,rs),loadSurah(rs)]);rtm=t;rMeta=m}catch(e){}
+}
+function rLoad(s,auto,at){
+  rs=s;store.set('rs',s);ra.src=rUrl(s);ra.playbackRate=cfg.speed;rShow();rLoadTiming();
+  if(at)ra.addEventListener('loadedmetadata',()=>{ra.currentTime=at},{once:true});
+  if(auto)ra.play().catch(()=>toast('Tap play to start.'));
+  try{navigator.mediaSession.metadata=new MediaMetadata({title:`${S[s-1].n}`,artist:REC().n,album:'Qiyam — Quran Radio'})}catch(e){}
+}
+function rPlay(){
+  if(playing)pause();setMediaFor('radio');unlock();
+  if(!ra.getAttribute('src'))rLoad(rs,true);else ra.play().catch(()=>toast('Tap play to start.'));
+}
+function rPause(){ra.pause()}
+function rStep(d){let n=rs+d;if(n<1)n=cfg.rrep==='all'?114:1;if(n>114)n=cfg.rrep==='all'?1:114;rLoad(n,!ra.paused||true)}
+function rVerseNow(){if(!rtm||!ra.duration)return null;const t=ra.currentTime;let v=0;rtm.v.forEach((x,i)=>{if(x[0]<=t)v=i+1});return v?{s:rs,v}:null}
+async function rSwitchReciter(before){
+  const was=!ra.paused;ra.pause();
+  let at=0;
+  if(before){try{const t=await loadTiming(REC().t,before.s);at=t.v[before.v-1][0]}catch(e){}}
+  rLoad(rs,was,at);
+}
+ra.addEventListener('ended',()=>{
+  const m=cfg.rrep;
+  if(m==='surah'){ra.currentTime=0;ra.play();return}
+  if(m==='stop'){setPlayIconR();return}
+  let n=rs+1;
+  if(n>114){if(m==='all')n=1;else{setPlayIconR();toast('You have completed the Quran. Sadaqallahul-Azeem.');return}}
+  rLoad(n,true);
+});
+ra.addEventListener('error',()=>{if(ra.getAttribute('src'))toast(navigator.onLine?'This surah could not be loaded. Try again shortly.':'You are offline and this surah is not downloaded. See Offline at the top.')});
+function setPlayIconR(){if(view!=='radio')return;$('#bPlay').innerHTML=ra.paused?ICON.play:ICON.pause;$('#bPlay').setAttribute('aria-label',ra.paused?'Play':'Pause');
+  if('mediaSession' in navigator)navigator.mediaSession.playbackState=ra.paused?'paused':'playing'}
+['play','pause','playing'].forEach(ev=>ra.addEventListener(ev,setPlayIconR));
+ra.addEventListener('timeupdate',()=>{
+  if(view!=='radio'||!ra.duration)return;
+  $('#prog').style.width=(ra.currentTime/ra.duration*100)+'%';$('#ptime').textContent=fmt(ra.currentTime)+' / '+fmt(ra.duration);
+  const v=rVerseNow();
+  if(v&&rMeta&&v.v!==rFollow){rFollow=v.v;$('#rVerse').hidden=false;$('#rVn').textContent=`Verse ${v.s}:${v.v}`;
+    $('#rVa').textContent=stripBism(v.s,v.v,rMeta.ar[v.v-1]);$('#rVe').textContent=cfg.showEn?rMeta.en[v.v-1]:''}
+});
+function renderRList(f=''){
+  const q=f.trim().toLowerCase(),nq=norm(q);
+  $('#rList').innerHTML=S.map((x,i)=>({x,i})).filter(({x,i})=>!q||String(i+1)===q||norm(x.n).includes(nq)||x.n.toLowerCase().includes(q))
+    .map(({x,i})=>`<button type="button" data-rs="${i+1}" aria-current="${i+1===rs}"><span class="no">${i+1}</span><span class="nm">${esc(x.n)}<small>${x.c} verses</small></span></button>`).join('')||'<p class="hint">No surah matches that.</p>';
+}
+$('#rList').addEventListener('click',e=>{const b=e.target.closest('[data-rs]');if(!b)return;if(playing)pause();setMediaFor('radio');rLoad(+b.dataset.rs,true);window.scrollTo({top:0,behavior:'smooth'})});
+$('#rFind').addEventListener('input',e=>renderRList(e.target.value));
+document.querySelectorAll('[data-rrep]').forEach(b=>b.onclick=()=>{cfg.rrep=b.dataset.rrep;save();rShow()});
+function setView(v){
+  if(v!==view){if(v==='focus')ra.pause();else if(playing)pause()}
+  view=v;
+  $('#tabFocus').setAttribute('aria-selected',v==='focus');$('#tabRadio').setAttribute('aria-selected',v==='radio');
+  $('#focusView').hidden=v!=='focus';$('#radioView').hidden=v!=='radio';
+  $('#bSet').hidden=v==='radio';if(v==='radio'){$('#panel').classList.remove('on')}
+  store.set('view',v);
+  if(v==='radio'){rShow();setPlayIconR();if(ra.duration){$('#prog').style.width=(ra.currentTime/ra.duration*100)+'%';$('#ptime').textContent=fmt(ra.currentTime)+' / '+fmt(ra.duration)}else{$('#prog').style.width='0';$('#ptime').textContent=''}}
+  else{setPlayIcon();status()}
+}
+$('#tabFocus').onclick=()=>setView('focus');$('#tabRadio').onclick=()=>setView('radio');
 
 /* ---------- offline ---------- */
 const AUDC='qiyam-audio-v1';
@@ -774,21 +968,23 @@ async function download(label,urls,extra){
   $('#dlTxt').textContent=stopped?`Stopped. ${done} of ${n} files saved.`:fail?`Finished with ${fail} files not saved — try again on a stronger connection.`:`${label}: saved for offline use.`;
   showStorage();
 }
-const recUrl=(s,a)=>AUDIO+cfg.reciter+'/'+p3(s)+p3(a)+'.mp3';
+const recUrl=(s,a)=>REC().timed?REC().surah+p3(s)+'.mp3':AUDIO+cfg.reciter+'/'+p3(s)+p3(a)+'.mp3';
 const enUrl=(s,a)=>new URL(NARR+'en/'+p3(s)+p3(a)+'.mp3',location.href).href;
 async function tfUrls(refs){
   const out=[];for(const [s,a] of refs){const f=await ikFile(cfg.tafsir,s,a);if(f)out.push(new URL(f.url,location.href).href)}return out;
 }
 function syncOffline(){
-  const R=RECITERS.find(r=>r.id===cfg.reciter).n;
-  $('#dlRecL').textContent='Recitation — '+R;$('#dlAllRecN').textContent=R;
+  const R=REC().n;
+  $('#dlRecL').textContent='Recitation — '+R;$('#dlAllRecN').textContent=R;$('#dlAllRadN').textContent=R;
+  $('#dlAllRec').hidden=!!REC().timed; // Sheikh Asim's verses come from the same whole-surah files as the radio
   $('#selH').textContent='This selection — '+describe(focus)+` (${focus.length} verses)`;
   $('#dlTfL').textContent='Tafsir — '+TAF(cfg.tafsir).n+' (text, and narration where recorded)';
 }
 $('#offBtn').onclick=()=>{const o=$('#offline');o.hidden=!o.hidden;$('#offBtn').setAttribute('aria-expanded',!o.hidden);if(!o.hidden){syncOffline();showStorage();o.scrollIntoView({behavior:'smooth',block:'start'})}};
 $('#dlSel').onclick=async()=>{
   const urls=[],refs=focus.slice(),bism=new Set();
-  if($('#dlRec').checked){refs.forEach(([s,a])=>{urls.push(recUrl(s,a));if(a===1&&s!==1&&s!==9)bism.add(recUrl(1,1))});urls.push(...bism)}
+  if($('#dlRec').checked){refs.forEach(([s,a])=>{urls.push(recUrl(s,a));if(a===1&&s!==1&&s!==9&&!REC().timed)bism.add(recUrl(1,1))});urls.push(...bism);
+    if(REC().timed)[...new Set(refs.map(r=>r[0]))].forEach(s=>urls.push(new URL(`data/timing/${REC().t}/${p3(s)}.json`,location.href).href))}
   if($('#dlEn').checked)refs.forEach(([s,a])=>urls.push(enUrl(s,a)));
   let extra=null;
   if($('#dlTf').checked){urls.push(...await tfUrls(refs));const ss=[...new Set(refs.map(r=>r[0]))];extra=ss.map(s=>()=>tafSurah(cfg.tafsir,s))}
@@ -796,6 +992,7 @@ $('#dlSel').onclick=async()=>{
 };
 const allRefs=()=>S.flatMap((x,i)=>Array.from({length:x.c},(_,j)=>[i+1,j+1]));
 $('#dlAllRec').onclick=()=>download('Whole Quran recitation',allRefs().map(([s,a])=>recUrl(s,a)));
+$('#dlAllRadio').onclick=()=>download('Quran Radio — '+REC().n,S.map((_,i)=>REC().surah+p3(i+1)+'.mp3').concat(S.map((_,i)=>new URL(`data/timing/${REC().t}/${p3(i+1)}.json`,location.href).href)));
 $('#dlAllEn').onclick=()=>download('Whole Quran translation audio',allRefs().map(([s,a])=>enUrl(s,a)));
 $('#dlAllTfA').onclick=async()=>{const ix=await loadIk();download('Ibn Kathir narration',Object.entries(ix).flatMap(([s,g])=>g.map(([a])=>new URL(`${NARR}tafsir-ik/${p3(+s)}_${p3(a)}.mp3`,location.href).href)))};
 $('#dlAllTfT').onclick=()=>download('Tafsir text',[],S.map((_,i)=>()=>tafSurah(cfg.tafsir,i+1)));
@@ -808,13 +1005,14 @@ $('#dlClear').onclick=async e=>{
 };
 
 /* ---------- start ---------- */
-applyLook();renderChips();ps.value=1;syncPick();
+applyLook();renderChips();ps.value=1;syncPick();renderRecChips();renderRList();
 let start=store.get('focus','1');
 const hm=location.hash.match(/^#f=(.+)$/);if(hm){try{start=decodeURIComponent(hm[1])}catch(e){}}
 if(!applyFocus(start,true))applyFocus('1',true);
 if(synth&&synth.onvoiceschanged!==undefined)synth.onvoiceschanged=()=>{};
 if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))navigator.serviceWorker.register('sw.js').catch(()=>{});
 setTimeout(prepText,2500);
+if(store.get('view','focus')==='radio')setView('radio');
 window.Qiyam={parseFocus,buildSteps:()=>buildSteps(),get focus(){return focus},cfg,au};
 }
 </script>
