@@ -1,0 +1,81 @@
+name: Check recitation audio
+
+# Downloads and fully decodes every recitation file the app plays, and reports damaged files,
+# missing files, long pauses inside surahs and whether timings run past the end of a file.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "narration/check_audio.py"
+      - ".github/workflows/audio-check.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: audio-check
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ["surah 0 8", "surah 1 8", "surah 2 8", "surah 3 8", "surah 4 8", "surah 5 8", "surah 6 8", "surah 7 8",
+              "verse 0 4", "verse 1 4", "verse 2 4", "verse 3 4", "cors"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            narration
+            data/timing
+          filter: blob:none
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: Check
+        run: python narration/check_audio.py ${{ matrix.job }} out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: check-${{ strategy.job-index }}
+          path: out
+          retention-days: 5
+
+  report:
+    needs: check
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: narration
+          filter: blob:none
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: check-*
+          merge-multiple: true
+          path: checks/audio
+      - name: Summarise and commit
+        run: |
+          python3 - <<'EOF'
+          import json, glob
+          surah = [r for f in glob.glob("checks/audio/surah-*.json") for r in json.load(open(f))]
+          verse = [json.load(open(f)) for f in glob.glob("checks/audio/verse-*.json")]
+          bad = [r for r in surah if "error" in r or r.get("decode_errors") or (r.get("past_end") or 0) > 1.5]
+          long_pauses = [(r["slug"], r["s"], r["pauses"]) for r in surah if r.get("pauses")]
+          summary = {"surah_files": len(surah), "surah_problems": bad,
+                     "verse_files": sum(v["checked"] for v in verse), "verse_problems": [p for v in verse for p in v["problems"]],
+                     "surahs_with_pauses_over_5s": len(long_pauses), "pauses": long_pauses}
+          json.dump(summary, open("checks/audio/summary.json", "w"), indent=1)
+          print("SUMMARY surah files", len(surah), "problems", len(bad), "| verse files", summary["verse_files"], "problems", len(summary["verse_problems"]), "| surahs with long pauses", len(long_pauses))
+          for r in bad[:40]: print("BAD", json.dumps(r)[:400])
+          EOF
+          git config user.name "Qiyam checker"
+          git config user.email "qiyam-checker@users.noreply.github.com"
+          git add --sparse checks
+          git commit -q -m "Audio check report" || exit 0
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin main && break; sleep 10; done

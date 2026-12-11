@@ -82,11 +82,12 @@ def align_file(path, seq):
     cum = [0]
     for c in chars: cum.append(cum[-1] + c)
     times = [None] * len(words)
-    if T * (cum[-1] * 3) < 1.2e9:                      # small enough to align in one go
+    toks, _ = preprocess_text(" ".join(words), romanize=True, language="ara")
+    if T * (2 * len(toks) + 1) < 6e9:                  # fits in memory: align the whole surah in one go
         times = align_words(em, words, tok)
     else:
         rate = cum[-1] / dur                            # characters per second, whole surah
-        WIN, MARGIN, SLACK = 420.0, 100.0, 1.25
+        WIN, MARGIN, SLACK = 600.0, 130.0, 1.3
         t0, w0 = 0.0, 0
         while w0 < len(words):
             last = t0 + WIN >= dur - 1
@@ -107,14 +108,19 @@ def align_file(path, seq):
             w0 += n
             t0 = max(t0 + 1.0, times[w0 - 1][1] - 0.3)
     # verse boundaries: a verse starts at its first word and ends where the next verse starts
-    first = {}
-    for (v, _), t in zip(seq, times): first.setdefault(v, t[0])
+    first, last = {}, {}
+    for (v, _), t in zip(seq, times):
+        first.setdefault(v, t[0]); last[v] = t[1]
     nv = max(v for v, _ in seq)
-    last_end = times[-1][1]
     def span(v):
-        a = first[v]; b = first.get(v + 1, last_end + 0.6)
-        return [round(max(0.0, a - 0.12), 2), round(b - 0.05, 2)]
-    return {"b": span(0) if 0 in first else None, "v": [span(v) for v in range(1, nv + 1)], "d": round(dur, 2)}
+        a = max(0.0, first[v] - 0.12)
+        b = last[v] + 0.45
+        if v + 1 in first: b = min(b, first[v + 1] - 0.08)
+        return [round(a, 2), round(min(b, dur), 2)]
+    letters = {}
+    for v, w in seq: letters[v] = letters.get(v, 0) + len(w)
+    sus = [v for v in range(1, nv + 1) if not (0.09 <= (last[v] - first[v]) / max(1, letters[v]) <= 1.0)]
+    return {"ver": 2, "b": span(0) if 0 in first else None, "v": [span(v) for v in range(1, nv + 1)], "d": round(dur, 2), "q": sus}
 
 def fetch_mp3(url, tmp):
     mp3 = os.path.join(tmp, "a.mp3"); wav = os.path.join(tmp, "a.wav")
@@ -144,7 +150,10 @@ def shard(surahs, k, n):
 
 def run(slug, base, k, n, spec, out):
     os.makedirs(out, exist_ok=True)
-    todo = [s for s in parse(spec) if not os.path.exists(f"data/timing/{slug}/{s:03d}.json")]
+    def done(s):
+        p = f"data/timing/{slug}/{s:03d}.json"
+        return os.path.exists(p) and json.load(open(p)).get("ver") == 2
+    todo = [s for s in parse(spec) if not done(s)]
     for s in shard(todo, k, n):
         t = time.time()
         with tempfile.TemporaryDirectory() as tmp:
@@ -154,7 +163,7 @@ def run(slug, base, k, n, spec, out):
                 print(f"FAILED surah {s}: {e}", flush=True); continue
         r["s"] = s
         json.dump(r, open(os.path.join(out, f"{s:03d}.json"), "w"), separators=(",", ":"))
-        print(f"surah {s}: {len(r['v'])} verses, {r['d']:.0f}s audio, {time.time()-t:.0f}s", flush=True)
+        print(f"surah {s}: {len(r['v'])} verses, {r['d']:.0f}s audio, {time.time()-t:.0f}s, suspect verses {r['q']}", flush=True)
 
 def validate(out, spec):
     """Align Alafasy and compare verse starts with mp3quran's published timings (read 123)."""
