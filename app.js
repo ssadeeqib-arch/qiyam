@@ -44,6 +44,7 @@ skyNow();setInterval(skyNow,5*60*1000);
 const store={get(k,d){try{const v=localStorage.getItem('qiyam.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('qiyam.'+k,JSON.stringify(v))}catch(e){}}};
 const DEF={v:2,end:'loop',reciter:RECITERS[0].id,mode:'ar',reps:1,rounds:2,gap:0.6,speed:1,chain:false,follow:true,tafsir:TAFS[0].id,ar:34,showEn:true,hide:false,theme:'auto'};
 const cfg=Object.assign({},DEF,store.get('cfg',{}));
+if(!store.get('arReset1',0)){cfg.ar=DEF.ar;store.set('cfg',cfg);store.set('arReset1',1)} // Focus text back to its normal size (Dec 2026)
 if(cfg.v!==2){cfg.end=cfg.rounds===0?'loop':cfg.rounds>1?'times':'stop';if(cfg.rounds<2)cfg.rounds=2;cfg.reps=1;cfg.v=2;try{localStorage.setItem('qiyam.cfg',JSON.stringify(cfg))}catch(e){}}
 const save=()=>store.set('cfg',cfg);
 // Repeat stays on until you change it: an old "play it again" (twice in total) becomes "repeat until I stop".
@@ -908,7 +909,7 @@ async function mShow(p,dir){
   $('#mNo').textContent=arD(p);$('#mGo').textContent=`Page ${p} of 604`;
   $('#mPrev').disabled=p<=1;$('#mNext').disabled=p>=604;
   $('#mMark').setAttribute('aria-pressed',MZ.marks.includes(p));
-  $('#mSheet').classList.toggle('first',p<=2);$('#mWrap').style.removeProperty('--ar');$('#mWrap').style.removeProperty('--arn');$('#mHeads').innerHTML='';
+  $('#mSheet').classList.toggle('first',p<=2);$('#mWrap').style.removeProperty('--mar');$('#mWrap').style.removeProperty('--arn');$('#mHeads').innerHTML='';
   img.onload=()=>{if(tok===mTok){img.classList.remove('fade');$('#mMsg').hidden=true}};
   img.onerror=()=>{if(tok===mTok){img.classList.remove('fade');$('#mMsg').hidden=false}};
   img.src=mUrl(p);
@@ -922,7 +923,7 @@ async function mShow(p,dir){
   $('#mRunS').textContent=ss.map(s=>'سورة '+d.names[s-1]).join(' · ');
   $('#mRunJ').textContent='الجزء '+JUZ_AR[j-1];
   const fp=d.first&&d.first[p];
-  if(fp){$('#mWrap').style.setProperty('--ar',fp.ar[0]+'/'+fp.ar[1]);$('#mWrap').style.setProperty('--arn',(fp.ar[0]/fp.ar[1]).toFixed(4));const [k]=d.heads[p][0].slice(1);$('#mHeads').innerHTML=`<div class="mhead" style="top:${fp.head[0]}%;height:${fp.head[1]}%">${headSvg(k)}</div>`}
+  if(fp){$('#mWrap').style.setProperty('--mar',fp.ar[0]+'/'+fp.ar[1]);$('#mWrap').style.setProperty('--arn',(fp.ar[0]/fp.ar[1]).toFixed(4));const [k]=d.heads[p][0].slice(1);$('#mHeads').innerHTML=`<div class="mhead" style="top:${fp.head[0]}%;height:${fp.head[1]}%">${headSvg(k)}</div>`}
   else $('#mHeads').innerHTML=(d.heads[p]||[]).map(([t,k])=>`<div class="mhead" style="top:${t}%">${headSvg(k)}</div>`).join('');
   if(view==='mushaf')$('#pgTitle').textContent=`Mushaf · page ${p}`;
   if(MZ.mode==='text')mRenderText(p,d,tok);
