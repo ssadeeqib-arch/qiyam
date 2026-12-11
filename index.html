@@ -316,7 +316,6 @@ body.hide .v .arT{cursor:pointer}
     </div>
     <div class="mfoot"><span class="mno" lang="ar" id="mNo">١</span></div>
   </div>
-  <div class="tpbar" id="tpBar" hidden><button class="tpt" id="tpOpen" type="button"><b id="tpNow">Translation</b><span id="tpDet">Sahih International</span></button><button class="tpb" id="tpPlay" type="button" aria-label="Pause"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg></button><button class="tpb" id="tpStop" type="button" aria-label="Stop">×</button></div>
   <div class="mbot mctl">
   <div class="mview">
     <div class="mseg" role="group" aria-label="How to show the page"><button type="button" data-mm="page" aria-pressed="true">Mushaf page</button><button type="button" data-mm="text" aria-pressed="false">Large text</button></div>
@@ -452,7 +451,7 @@ body.hide .v .arT{cursor:pointer}
     <div class="sh"><div class="mrtitle"><h2 id="mrh">Al-Fatihah</h2><span id="mrsub" lang="ar"></span></div><button class="x" type="button" data-close aria-label="Close">×</button></div>
     <div class="mtabs mrtabs" role="group" aria-label="Show"><button type="button" data-rt="tr" aria-pressed="true">Translation</button><button type="button" data-rt="tf" aria-pressed="false">Tafsir</button><button type="button" id="mrOpen">Open in Mushaf</button></div>
     <div class="mrtools" id="mrTrTools"><button class="btn pri" id="mrListen" type="button"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>Listen to the translation</button><span class="hint">Tap any verse to listen from there.</span></div>
-    <div class="mrtools" id="mrTfTools" hidden><select id="mrTaf" aria-label="Tafsir"></select><button class="btn" id="mrTfListen" type="button" hidden>Listen to the narrated tafsir</button></div>
+    <div class="mrtools" id="mrTfTools" hidden><select id="mrTaf" aria-label="Tafsir"></select><button class="btn pri" id="mrTfListen" type="button" hidden>Listen to the tafsir</button><span class="hint">Tap any passage to listen from there.</span></div>
     <div class="mrbody" id="mrBody"></div>
   </div>
 </div>
@@ -616,13 +615,28 @@ body.hide .v .arT{cursor:pointer}
 .tfg h3{margin:0 0 6px;font-size:14px;color:var(--c-mushaf);font-weight:700}
 .tfg p{margin:0 0 10px;font-size:16px;line-height:1.7;white-space:pre-line}
 .tfg.ar p{font:400 21px/2.1 Amiri,serif;direction:rtl;text-align:right}
-.tpbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--pbh,64px) + 128px + env(safe-area-inset-bottom));z-index:23;display:flex;align-items:center;gap:6px;padding:6px 6px 6px 14px;border-radius:999px;background:var(--grad);color:#fff;box-shadow:0 12px 26px -12px rgba(10,20,80,.6);max-width:calc(100vw - 24px)}
-body.reading:not(.ctl) .tpbar{bottom:calc(40px + env(safe-area-inset-bottom))}
+.tpbar{position:fixed;left:10px;right:10px;margin:0 auto;max-width:560px;bottom:calc(var(--pbh,64px) + 10px + env(safe-area-inset-bottom));z-index:45;padding:10px 12px 8px;border-radius:22px;background:var(--grad);color:#fff;box-shadow:0 16px 34px -14px rgba(10,20,80,.7)}
 .tpbar[hidden]{display:none}
-.tpt{border:0;background:none;color:#fff;text-align:left;display:flex;flex-direction:column;line-height:1.25;min-width:0;padding:0 4px}
-.tpt b{font-size:14px;white-space:nowrap}.tpt span{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tpb{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:20px;display:grid;place-items:center}
-.tpb .ico{width:18px;height:18px}
+.tpbar.insheet{bottom:calc(12px + env(safe-area-inset-bottom))}
+body.reading:not(.ctl) .tpbar:not(.insheet){bottom:calc(36px + env(safe-area-inset-bottom))}
+.tprow{display:flex;align-items:center;gap:8px}
+.tpt{flex:1;border:0;background:none;color:#fff;text-align:left;display:flex;flex-direction:column;line-height:1.3;min-width:0;padding:0}
+.tpt b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tpt span{font-size:12.5px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tpctl{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 2px}
+.tpb{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:14px;font-weight:700;display:grid;place-items:center}
+.tpb:disabled{opacity:.35}
+.tpb.big{width:56px;height:56px;background:#fff;color:var(--s1)}
+.tpb .ico{width:20px;height:20px}
+.tprow .tpb{width:36px;height:36px;font-size:20px}
+.tpseek{display:flex;align-items:center;gap:8px;font-size:12px;opacity:.9}
+.tpseek[hidden]{display:none}
+.tpseek input{flex:1;accent-color:#fff}
+.mrbody{padding-bottom:190px!important}
+.tfg{cursor:pointer;border-radius:10px;transition:background .2s}
+.tfg.now{background:color-mix(in srgb,var(--c-mushaf) 12%,transparent)}
+.tfg h3{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tfgl{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;color:var(--mute)}
+.tfgl .ico{width:14px;height:14px}
 /* full-screen reading: the page uses the whole screen; tap it for the controls */
 body.reading{overflow:hidden}
 body.reading .top{display:none}
@@ -720,6 +734,17 @@ body{padding-bottom:calc(var(--pbh,64px) + 24px + env(safe-area-inset-bottom))}
     <button type="button" data-view="settings"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Settings</button>
   </div>
 </nav>
+<div class="tpbar" id="tpBar" hidden role="region" aria-label="Listening">
+  <div class="tprow"><button class="tpt" id="tpOpen" type="button"><b id="tpNow">Translation</b><span id="tpDet"></span></button><button class="tpb" id="tpStop" type="button" aria-label="Stop">×</button></div>
+  <div class="tpctl">
+    <button class="tpb" id="tpPrev" type="button" aria-label="Previous passage"><svg class="ico" viewBox="0 0 24 24"><path d="M6 5v14M19 5l-10 7 10 7z" fill="currentColor"/></svg></button>
+    <button class="tpb" id="tpBack" type="button" aria-label="Back 15 seconds">−15</button>
+    <button class="tpb big" id="tpPlay" type="button" aria-label="Pause"></button>
+    <button class="tpb" id="tpFwd" type="button" aria-label="Forward 15 seconds">+15</button>
+    <button class="tpb" id="tpNext" type="button" aria-label="Next passage"><svg class="ico" viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z" fill="currentColor"/></svg></button>
+  </div>
+  <div class="tpseek" id="tpSeekRow"><span id="tpCur">0:00</span><input type="range" id="tpSeek" min="0" max="1000" value="0" aria-label="Position in this passage"><span id="tpDur">0:00</span></div>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <style>
@@ -771,6 +796,6 @@ body{padding-bottom:calc(var(--pbh,64px) + 24px + env(safe-area-inset-bottom))}
 .brand .pg{color:rgba(255,255,255,.82)}
 .surahHead .ar{color:var(--deep)}
 </style>
-<script src="app.js?v=17"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
