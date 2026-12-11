@@ -302,7 +302,7 @@ body.hide .v .arT{cursor:pointer}
 .updbar{position:fixed;left:12px;right:12px;top:calc(70px + env(safe-area-inset-top));z-index:50;min-height:48px;border:0;border-radius:14px;background:#eef5ff;color:#0b2447;font-weight:700;font-size:14.5px;box-shadow:0 10px 30px -10px rgba(0,0,0,.5);padding:8px 14px}
 </style>
 <section class="view wrap" id="viewMushaf" hidden aria-label="Read the Quran">
-  <div class="mbar">
+  <div class="mbar mctl">
     <button class="btn mix" id="mIdx" type="button"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Surahs</span></button>
     <div class="mtit"><b id="mSur">Al-Fatihah</b><span id="mJuz">Juz 1 · Page 1</span></div>
     <button class="ib mmark" id="mMark" type="button" aria-pressed="false" aria-label="Bookmark this page"><svg class="ico" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
@@ -315,15 +315,17 @@ body.hide .v .arT{cursor:pointer}
     </div>
     <div class="mfoot"><span class="mno" lang="ar" id="mNo">١</span></div>
   </div>
+  <div class="mbot mctl">
   <div class="mnav">
     <button class="btn" id="mNext" type="button" aria-label="Next page"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Next</button>
     <button class="btn mpg" id="mGo" type="button">Page 1 of 604</button>
     <button class="btn" id="mPrev" type="button" aria-label="Previous page">Previous<svg class="ico" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
   </div>
-  <p class="hint mswipe">Swipe right for the next page, left for the previous one — as in a printed Mushaf.</p>
+  <p class="hint mswipe">Swipe right for the next page, left for the previous one. Tap the page to hide these controls.</p>
   <div class="mact">
     <button class="btn pri" id="mListen" type="button"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>Listen to this page</button>
     <button class="btn" id="mFocus" type="button">Focus on this page</button>
+  </div>
   </div>
 </section>
 <section class="view wrap" id="viewDownloads" hidden aria-labelledby="offh">
@@ -559,6 +561,31 @@ body.hide .v .arT{cursor:pointer}
 .mrow .pgn{flex:none;font-size:13px;font-weight:700;color:var(--deep);min-width:52px;text-align:right}
 .mrow.cur{background:var(--hl)}
 .mempty{color:var(--mute);padding:18px 4px}
+/* full-screen reading: the page uses the whole screen; tap it for the controls */
+body.reading{overflow:hidden}
+body.reading .top{display:none}
+body.reading .bnav{transform:translateY(110%);transition:transform .22s}
+body.reading.ctl .bnav{transform:none}
+body.reading:not(.ctl) #player,body.reading:not(.ctl) #rmini{display:none}
+body.reading #viewMushaf{position:fixed;inset:0;z-index:18;max-width:none;margin:0;padding:0;background:var(--mbg,#fffdf7);display:flex;flex-direction:column}
+:root[data-theme=dark] body.reading #viewMushaf{--mbg:#0e1a2e}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body.reading #viewMushaf{--mbg:#0e1a2e}}
+body.reading .mpaper{flex:1;min-height:0;display:flex;flex-direction:column;border-radius:0;box-shadow:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+body.reading .mrun{font-size:14px;line-height:1.5;min-height:0;margin:0;padding:4px 12px 3px}
+body.reading .msheet{flex:1;min-height:0;border:0;outline:0;padding:0 2px;container-type:size}
+body.reading .mwrap{width:min(100cqw,calc(100cqh * var(--arn,.618)));flex:none}
+body.reading .msheet.first{aspect-ratio:auto;padding:6% 7%;border:3px solid var(--rule);outline:2px solid var(--rule2);outline-offset:-9px;margin:4px 6px}
+body.reading .msheet.first .mwrap{width:min(100cqw,calc(100cqh * var(--arn,.914)))}
+body.reading .msheet.first::before{top:2%}body.reading .msheet.first::after{bottom:2%}
+body.reading .mfoot{padding:3px 0 4px}
+body.reading .mno{height:24px;font-size:16px;min-width:48px}
+@media (orientation:landscape){body.reading .msheet{overflow-y:auto;align-items:flex-start;container-type:inline-size}body.reading .mwrap,body.reading .msheet.first .mwrap{width:100%}}
+body.reading .mctl{position:fixed;left:0;right:0;z-index:22;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform .22s,opacity .22s;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+body.reading .mbar{top:0;margin:0;padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:8px;box-shadow:0 8px 20px -14px rgba(5,20,45,.5)}
+body.reading .mbot{bottom:calc(var(--pbh,64px) + env(safe-area-inset-bottom));padding-top:6px;padding-bottom:6px;box-shadow:0 -8px 20px -14px rgba(5,20,45,.5)}
+body.reading .mbot .mnav{margin:4px 0}
+body.reading:not(.ctl) .mbar{transform:translateY(-110%);opacity:0;pointer-events:none}
+body.reading:not(.ctl) .mbot{transform:translateY(40px);opacity:0;pointer-events:none}
 .bnav{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -6px 20px -16px rgba(11,36,71,.5)}
 .bnav .wrap{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));height:64px;padding:0 4px}
 .bnav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--mute);min-height:44px;padding:0;letter-spacing:-.1px;white-space:nowrap}
@@ -632,6 +659,6 @@ body{padding-bottom:calc(var(--pbh,64px) + 24px + env(safe-area-inset-bottom))}
 </nav>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>

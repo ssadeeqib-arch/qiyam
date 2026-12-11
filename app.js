@@ -702,7 +702,8 @@ function setView(v){
   if(v==='radio')rShow();
   if(v==='downloads'){syncOffline();showStorage()}
   if(v==='saved')renderSaved();
-  if(v==='mushaf')mShow(MZ.p);else MZ.follow=false;
+  document.body.classList.toggle('reading',v==='mushaf');document.body.classList.remove('ctl');
+  if(v==='mushaf'){mShow(MZ.p);const n=store.get('mtips',0);if(n<3){store.set('mtips',n+1);setTimeout(()=>toast('Tap the page to show the controls and tabs.'),700)}}else MZ.follow=false;
   if(v!=='home'){$('#panel').classList.remove('on');$('#bSet').setAttribute('aria-expanded','false')}
   syncBars();window.scrollTo({top:0});
 }
@@ -902,7 +903,7 @@ async function mShow(p,dir){
   $('#mNo').textContent=arD(p);$('#mGo').textContent=`Page ${p} of 604`;
   $('#mPrev').disabled=p<=1;$('#mNext').disabled=p>=604;
   $('#mMark').setAttribute('aria-pressed',MZ.marks.includes(p));
-  $('#mSheet').classList.toggle('first',p<=2);$('#mWrap').style.removeProperty('--ar');$('#mHeads').innerHTML='';
+  $('#mSheet').classList.toggle('first',p<=2);$('#mWrap').style.removeProperty('--ar');$('#mWrap').style.removeProperty('--arn');$('#mHeads').innerHTML='';
   img.onload=()=>{if(tok===mTok){img.classList.remove('fade');$('#mMsg').hidden=true}};
   img.onerror=()=>{if(tok===mTok){img.classList.remove('fade');$('#mMsg').hidden=false}};
   img.src=mUrl(p);
@@ -915,17 +916,19 @@ async function mShow(p,dir){
   $('#mRunS').textContent=ss.map(s=>'سورة '+d.names[s-1]).join(' · ');
   $('#mRunJ').textContent='الجزء '+JUZ_AR[j-1];
   const fp=d.first&&d.first[p];
-  if(fp){$('#mWrap').style.setProperty('--ar',fp.ar[0]+'/'+fp.ar[1]);const [k]=d.heads[p][0].slice(1);$('#mHeads').innerHTML=`<div class="mhead" style="top:${fp.head[0]}%;height:${fp.head[1]}%">${headSvg(k)}</div>`}
+  if(fp){$('#mWrap').style.setProperty('--ar',fp.ar[0]+'/'+fp.ar[1]);$('#mWrap').style.setProperty('--arn',(fp.ar[0]/fp.ar[1]).toFixed(4));const [k]=d.heads[p][0].slice(1);$('#mHeads').innerHTML=`<div class="mhead" style="top:${fp.head[0]}%;height:${fp.head[1]}%">${headSvg(k)}</div>`}
   else $('#mHeads').innerHTML=(d.heads[p]||[]).map(([t,k])=>`<div class="mhead" style="top:${t}%">${headSvg(k)}</div>`).join('');
   if(view==='mushaf')$('#pgTitle').textContent=`Mushaf · page ${p}`;
 }
-const mTurn=n=>{if(MZ.p+n<1||MZ.p+n>604)return;mShow(MZ.p+n);const pp=$('#mPaper'),top=pp.getBoundingClientRect().top-($('.top')?$('.top').offsetHeight:0)-8;if(top<0)window.scrollBy({top,behavior:'smooth'})};
+function mCtl(on){document.body.classList.toggle('ctl',!!on);syncBars()}
+const mTurn=n=>{if(MZ.p+n<1||MZ.p+n>604)return;mShow(MZ.p+n)};
 $('#mNext').onclick=()=>mTurn(1);$('#mPrev').onclick=()=>mTurn(-1);
 $('#mMark').onclick=()=>{const p=MZ.p,i=MZ.marks.indexOf(p);if(i<0){MZ.marks.push(p);MZ.marks.sort((a,b)=>a-b);toast(`Page ${p} bookmarked.`)}else{MZ.marks.splice(i,1);toast('Bookmark removed.')}store.set('mmarks',MZ.marks);$('#mMark').setAttribute('aria-pressed',i<0)};
 (()=>{ // swipe like a printed Mushaf: right = next page
   let x0=0,y0=0,t0=0;const el=$('#mPaper');
   el.addEventListener('touchstart',e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now()},{passive:true});
-  el.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5&&Date.now()-t0<800)mTurn(dx>0?1:-1)},{passive:true});
+  el.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5&&Date.now()-t0<800){MZ.swiped=Date.now();mCtl(false);mTurn(dx>0?1:-1)}},{passive:true});
+  el.addEventListener('click',()=>{if(Date.now()-(MZ.swiped||0)<500)return;mCtl(!document.body.classList.contains('ctl'))});
 })();
 document.addEventListener('keydown',e=>{if(view!=='mushaf'||document.querySelector('.sheet.on')||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;if(e.key==='ArrowLeft')mTurn(1);else if(e.key==='ArrowRight')mTurn(-1)});
 async function mPageFocus(listen){
