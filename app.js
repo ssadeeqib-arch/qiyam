@@ -256,6 +256,7 @@ function status(){
   if(!st||!focus.length){$('#pnow').textContent=focus.length?describe(focus):'Ready';$('#pdet').textContent=playing?'':planText();$('#prog').style.width='0';$('#ptime').textContent='';return}
   const [s,a]=focus[st.i],rd=cfg.end==='times'?`time ${round+1} of ${cfg.rounds}`:cfg.end==='loop'?`time ${round+1} · until you stop`:cfg.end==='onward'?'reciting onward':'once through';
   $('#pnow').textContent=`${S[s-1].n} ${s}:${a}`;
+  try{mFollow(s,a)}catch(e){}
   $('#pdet').textContent=st.t==='tf'?`Tafsir — ${TAF(cfg.tafsir).n}${st.rec===1?' · narrated':st.rec===0?' · phone voice':''} · ${rd}`:st.ch?`Linking verses · ${rd}`:
     st.t==='en'?`Translation${cfg.mode==='en'||cfg.mode==='en-tf'?` ${st.k+1} of ${cfg.reps}`:''} · ${rd}`:
     st.t==='bism'?`Bismillah · ${REC().n}`:
@@ -690,7 +691,7 @@ $('#rFind').addEventListener('input',e=>renderRList(e.target.value));
 document.querySelectorAll('[data-rrep]').forEach(b=>b.onclick=()=>{if(b.dataset.rrep==='list'&&!rq.length){toast('Add surahs to My list first: tap + beside any surah.');return}cfg.rrep=b.dataset.rrep;save();rShow()});
 $('#rSkip').setAttribute('aria-pressed',cfg.skipSil!==false);
 $('#rSkip').onclick=()=>{cfg.skipSil=cfg.skipSil===false;save();$('#rSkip').setAttribute('aria-pressed',cfg.skipSil);toast(cfg.skipSil?'Long silences will be skipped.':'Recordings will play exactly as they are.')};
-const VIEWS={home:['#viewHome','Focus'],saved:['#viewSaved','Saved'],radio:['#viewRadio','Quran Radio'],downloads:['#viewDownloads','Downloads'],settings:['#viewSettings','Settings']};
+const VIEWS={home:['#viewHome','Focus'],mushaf:['#viewMushaf','Mushaf'],saved:['#viewSaved','Saved'],radio:['#viewRadio','Quran Radio'],downloads:['#viewDownloads','Downloads'],settings:['#viewSettings','Settings']};
 function setView(v){
   if(!VIEWS[v])v='home';
   view=v;
@@ -701,6 +702,7 @@ function setView(v){
   if(v==='radio')rShow();
   if(v==='downloads'){syncOffline();showStorage()}
   if(v==='saved')renderSaved();
+  if(v==='mushaf')mShow(MZ.p);else MZ.follow=false;
   if(v!=='home'){$('#panel').classList.remove('on');$('#bSet').setAttribute('aria-expanded','false')}
   syncBars();window.scrollTo({top:0});
 }
@@ -744,6 +746,7 @@ const ITEMS=[ // whole-Quran download items: each knows exactly which files make
   {id:'en',title:'English translation audio',note:'All 6,236 verses, read by the narrator.',size:'about 250 MB',urls:()=>allRefs().map(([s,a])=>enUrl(s,a))},
   {id:'tafa',title:'Ibn Kathir narration',note:'Every recorded tafsir passage.',size:'about 250 MB',
     urls:async()=>{const ix=await loadIk();return Object.entries(ix).flatMap(([s,g])=>g.map(([a])=>abs(`${NARR}tafsir-ik/${p3(+s)}_${p3(a)}.mp3`)))}},
+  {id:'mushaf',title:'Mushaf — all 604 pages',note:'The printed Madinah Mushaf, page by page, for the Mushaf tab.',size:'about 55 MB',urls:()=>Array.from({length:604},(_,i)=>abs(mUrl(i+1)))},
   {id:'taft',title:'Tafsir text — all surahs',note:'',size:'about 20 MB',text:1,urls:()=>S.map((_,i)=>`${TBASE}${cfg.tafsir}/${i+1}.json`)}
 ];
 async function selUrls(){
@@ -766,9 +769,10 @@ function itemHTML(it,have,total,run){
     <div class="dlb">${btn}${rm}</div>`;
 }
 const SEL={id:'sel',title:'Saved on this phone',note:'',size:'',urls:selUrls};
-const ALL={id:'all',title:'Everything for offline use',note:'All three reciters for Radio and Focus, the translation audio, the Ibn Kathir narration and the tafsir text.',size:'about 5.5 GB',
+const ALL={id:'all',title:'Everything for offline use',note:'All three reciters for Radio and Focus, the translation audio, the Ibn Kathir narration, the tafsir text and all 604 Mushaf pages.',size:'about 5.6 GB',
   urls:async()=>{const u=new Set();for(const it of ITEMS)(await it.urls()).forEach(x=>u.add(x));return [...u]}};
 const isText=u=>u.startsWith(TBASE);
+const isPage=u=>/\/mushaf\/\d{3}\.webp$/.test(u);
 let dlState={};
 async function renderDownloads(){
   if(!hasCache){$('#dlItems').innerHTML='<p class="hint">This browser cannot save files for offline use.</p>';return}
@@ -807,14 +811,14 @@ async function startDownload(id){
   const box=()=>document.querySelector(`[data-dl="${id}"]`);
   const paint=()=>{const b=box();if(b)b.innerHTML=itemHTML(it,dl.have,dl.total,true);$('#pgTitle').textContent=view==='downloads'?`Downloads · ${Math.floor(dl.have/dl.total*100)}%`:VIEWS[view][1]};
   document.querySelectorAll('[data-dlgo]').forEach(b=>b.disabled=true);paint();
-  const cA=await caches.open(AUDC),cT=await caches.open('qiyam-data-v1');
+  const cA=await caches.open(AUDC),cT=await caches.open('qiyam-data-v1'),cM=await caches.open('qiyam-mushaf-v1');
   const one=async u=>{ // each file gets up to 4 attempts, streamed straight into storage
     let ok=false;
     for(let k=0;k<4&&!dl.stop&&!ok;k++){
       while(!navigator.onLine&&!dl.stop)await new Promise(z=>setTimeout(z,2000)); // wait for signal instead of using up tries
       try{const r=await fetch(u,isText(u)?{}:{mode:'cors'});
         if(!r.ok)throw new Error('HTTP '+r.status);
-        await (isText(u)?cT:cA).put(u,r);ok=true}
+        await (isText(u)?cT:isPage(u)?cM:cA).put(u,r);ok=true}
       catch(e){if(e&&e.name==='QuotaExceededError'){dl.stop=true;toast('Storage is full. Free up space on your phone, then tap Continue download.');break}
         await new Promise(z=>setTimeout(z,1500*(k+1)))}
     }
@@ -830,8 +834,8 @@ async function startDownload(id){
 }
 async function removeItem(id,btn){
   if(!btn.dataset.sure){btn.dataset.sure='1';btn.textContent='Tap again to remove';setTimeout(()=>{if(btn.isConnected){btn.dataset.sure='';btn.textContent='Remove'}},5000);return}
-  const it=[SEL,ALL,...ITEMS].find(x=>x.id===id),urls=await it.urls(),c=await caches.open(AUDC);
-  await Promise.all(urls.map(u=>c.delete(u)));toast('Removed from this phone.');renderDownloads();
+  const it=[SEL,ALL,...ITEMS].find(x=>x.id===id),urls=await it.urls(),c=await caches.open(AUDC),m=await caches.open('qiyam-mushaf-v1');
+  await Promise.all(urls.map(u=>Promise.all([c.delete(u),m.delete(u)])));toast('Removed from this phone.');renderDownloads();
 }
 $('#viewDownloads').addEventListener('click',e=>{
   const g=e.target.closest('[data-dlgo]');if(g){startDownload(g.dataset.dlgo);return}
@@ -859,6 +863,114 @@ $('#dlClear').onclick=async e=>{
   try{localStorage.removeItem(RESUME)}catch(e){}
   if(hasCache)await caches.delete(AUDC);toast('Downloaded audio removed. Text stays available offline.');renderDownloads();
 };
+
+/* ---------- Mushaf: the standard 604-page Madinah Mushaf ---------- */
+const MZ={p:Math.min(604,Math.max(1,+store.get('mpage',1)||1)),d:null,marks:store.get('mmarks',[]),tab:'s',follow:false};
+const arD=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const JUZ_AR=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر','الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر','التاسع عشر','العشرون','الحادي والعشرون','الثاني والعشرون','الثالث والعشرون','الرابع والعشرون','الخامس والعشرون','السادس والعشرون','السابع والعشرون','الثامن والعشرون','التاسع والعشرون','الثلاثون'];
+const mUrl=p=>'mushaf/'+p3(p)+'.webp';
+const CUM=(()=>{const c=[0];S.forEach(x=>c.push(c[c.length-1]+x.c));return c})(); // verses before each surah
+const gIdx=(s,a)=>CUM[s-1]+a;
+function mData(){
+  if(!MZ.d)MZ.d=fetch('data/mushaf.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(j=>{j.g=j.pages.map(([s,a])=>gIdx(s,a));return j}).catch(e=>{MZ.d=null;throw e});
+  return MZ.d;
+}
+const pageOf=(d,s,a)=>{const g=gIdx(s,a);let lo=0,hi=603;while(lo<hi){const m=(lo+hi+1)>>1;if(d.g[m]<=g)lo=m;else hi=m-1}return lo+1};
+const juzOf=(d,p)=>{let j=1;for(let i=0;i<30;i++)if(d.juz[i]<=p)j=i+1;return j};
+function pageRange(d,p){ // first and last verse on a page
+  const [s1,a1]=d.pages[p-1];let s2,a2;
+  if(p===604){s2=114;a2=6}else{let [s,a]=d.pages[p];a--;if(a<1){s--;a=S[s-1].c}s2=s;a2=a}
+  return {s1,a1,s2,a2};
+}
+const rangeQ=r=>r.s1===r.s2?`${r.s1}:${r.a1}-${r.a2}`:`${r.s1}:${r.a1}-${r.s2}:${r.a2}`;
+function headSvg(k){
+  const n=arD(k),c=arD(S[k-1].c),g='var(--rule)',b='var(--rule2)';
+  let dots='';for(const x of [235,272,309,691,728,765])dots+=`<path d="M${x} 42l8 12-8 12-8-12z" fill="none" stroke="${g}" stroke-width="1.6"/><circle cx="${x}" cy="54" r="2.2" fill="${b}"/>`;
+  return `<svg viewBox="0 0 1000 108" preserveAspectRatio="none" aria-hidden="true">
+<rect x="4" y="9" width="992" height="90" rx="12" fill="color-mix(in srgb,${g} 13%,transparent)" stroke="${g}" stroke-width="2.4"/>
+<rect x="13" y="18" width="974" height="72" rx="7" fill="none" stroke="${b}" stroke-width="1.2"/>
+<path d="M330 54c22-30 40-34 70-34h200c30 0 48 4 70 34-22 30-40 34-70 34H400c-30 0-48-4-70-34z" fill="var(--paper)" stroke="${g}" stroke-width="2"/>
+${dots}
+<ellipse cx="112" cy="54" rx="86" ry="30" fill="var(--paper)" stroke="${g}" stroke-width="2"/><ellipse cx="888" cy="54" rx="86" ry="30" fill="var(--paper)" stroke="${g}" stroke-width="2"/>
+<text x="112" y="66" text-anchor="middle" font-family="Amiri,serif" font-size="32" fill="${b}">آياتها ${c}</text>
+<text x="888" y="66" text-anchor="middle" font-family="Amiri,serif" font-size="32" fill="${b}">ترتيبها ${n}</text></svg>`;
+}
+let mTok=0;
+async function mShow(p,dir){
+  p=Math.min(604,Math.max(1,p|0||1));MZ.p=p;store.set('mpage',p);const tok=++mTok;
+  const img=$('#mImg');img.classList.add('fade');
+  $('#mNo').textContent=arD(p);$('#mGo').textContent=`Page ${p} of 604`;
+  $('#mPrev').disabled=p<=1;$('#mNext').disabled=p>=604;
+  $('#mMark').setAttribute('aria-pressed',MZ.marks.includes(p));
+  $('#mSheet').classList.toggle('first',p<=2);$('#mWrap').style.removeProperty('--ar');$('#mHeads').innerHTML='';
+  img.onload=()=>{if(tok===mTok){img.classList.remove('fade');$('#mMsg').hidden=true}};
+  img.onerror=()=>{if(tok===mTok){img.classList.remove('fade');$('#mMsg').hidden=false}};
+  img.src=mUrl(p);
+  [p+1,p-1].filter(x=>x>=1&&x<=604).forEach(x=>{const i=new Image();i.src=mUrl(x)}); // ready for the next turn
+  let d;try{d=await mData()}catch(e){$('#mSur').textContent='Mushaf';$('#mJuz').textContent=`Page ${p}`;return}
+  if(tok!==mTok)return;
+  const r=pageRange(d,p),j=juzOf(d,p),ss=[];for(let s=r.s1;s<=r.s2;s++)ss.push(s);
+  $('#mSur').textContent=ss.map(s=>S[s-1].n).join(' · ');
+  $('#mJuz').textContent=`Juz ${j} · Page ${p}`;
+  $('#mRunS').textContent=ss.map(s=>'سورة '+d.names[s-1]).join(' · ');
+  $('#mRunJ').textContent='الجزء '+JUZ_AR[j-1];
+  const fp=d.first&&d.first[p];
+  if(fp){$('#mWrap').style.setProperty('--ar',fp.ar[0]+'/'+fp.ar[1]);const [k]=d.heads[p][0].slice(1);$('#mHeads').innerHTML=`<div class="mhead" style="top:${fp.head[0]}%;height:${fp.head[1]}%">${headSvg(k)}</div>`}
+  else $('#mHeads').innerHTML=(d.heads[p]||[]).map(([t,k])=>`<div class="mhead" style="top:${t}%">${headSvg(k)}</div>`).join('');
+  if(view==='mushaf')$('#pgTitle').textContent=`Mushaf · page ${p}`;
+}
+const mTurn=n=>{if(MZ.p+n<1||MZ.p+n>604)return;mShow(MZ.p+n);const pp=$('#mPaper'),top=pp.getBoundingClientRect().top-($('.top')?$('.top').offsetHeight:0)-8;if(top<0)window.scrollBy({top,behavior:'smooth'})};
+$('#mNext').onclick=()=>mTurn(1);$('#mPrev').onclick=()=>mTurn(-1);
+$('#mMark').onclick=()=>{const p=MZ.p,i=MZ.marks.indexOf(p);if(i<0){MZ.marks.push(p);MZ.marks.sort((a,b)=>a-b);toast(`Page ${p} bookmarked.`)}else{MZ.marks.splice(i,1);toast('Bookmark removed.')}store.set('mmarks',MZ.marks);$('#mMark').setAttribute('aria-pressed',i<0)};
+(()=>{ // swipe like a printed Mushaf: right = next page
+  let x0=0,y0=0,t0=0;const el=$('#mPaper');
+  el.addEventListener('touchstart',e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now()},{passive:true});
+  el.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5&&Date.now()-t0<800)mTurn(dx>0?1:-1)},{passive:true});
+})();
+document.addEventListener('keydown',e=>{if(view!=='mushaf'||document.querySelector('.sheet.on')||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;if(e.key==='ArrowLeft')mTurn(1);else if(e.key==='ArrowRight')mTurn(-1)});
+async function mPageFocus(listen){
+  let d;try{d=await mData()}catch(e){toast('Connect to the internet once to load the page index.');return}
+  const q=rangeQ(pageRange(d,MZ.p));
+  if(!applyFocus(q,true))return;
+  if(listen){setView('mushaf');MZ.follow=true;play()}
+}
+$('#mListen').onclick=()=>mPageFocus(true);
+$('#mFocus').onclick=()=>mPageFocus(false);
+function mFollow(s,a){ // while listening from the Mushaf, turn the page with the recitation
+  if(!MZ.follow||view!=='mushaf'||!MZ.d)return;
+  MZ.d.then(d=>{const p=pageOf(d,s,a);if(p!==MZ.p)mShow(p)}).catch(()=>{});
+}
+/* index sheet */
+async function mRenderList(){
+  const box=$('#mList'),f=$('#mFind').value.trim().toLowerCase().replace(/^surah?\s*/,'');
+  document.querySelectorAll('[data-mt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mt===MZ.tab));
+  let d;try{d=await mData()}catch(e){box.innerHTML='<p class="mempty">The index needs the internet the first time. Please connect and try again.</p>';return}
+  const norm=x=>x.toLowerCase().replace(/[^a-z0-9]/g,'');
+  if(MZ.tab==='s'){
+    const cur=pageRange(d,MZ.p).s1;
+    const rows=S.map((x,i)=>({k:i+1,x})).filter(({k,x})=>!f||String(k)===f||norm(x.n).includes(norm(f))||d.names[k-1].includes(f));
+    box.innerHTML=rows.length?rows.map(({k,x})=>`<button class="mrow${k===cur?' cur':''}" type="button" data-mp="${d.surahPage[k-1]}"><span class="n">${k}</span><span class="t"><b>${esc(x.n)}</b><span>${x.c} verses</span></span><span class="a" lang="ar">${esc(d.names[k-1])}</span><span class="pgn">p. ${d.surahPage[k-1]}</span></button>`).join(''):'<p class="mempty">No surah matches. Try a number from 1 to 114, or a page like “p 293”.</p>';
+  }else if(MZ.tab==='j'){
+    const cj=juzOf(d,MZ.p);
+    box.innerHTML=d.juz.map((p,i)=>{const [s,a]=d.pages[p-1];return `<button class="mrow${i+1===cj?' cur':''}" type="button" data-mp="${p}"><span class="n">${i+1}</span><span class="t"><b>Juz ${i+1}</b><span>Begins in ${esc(S[s-1].n)}</span></span><span class="a" lang="ar">${JUZ_AR[i]}</span><span class="pgn">p. ${p}</span></button>`}).join('');
+  }else{
+    box.innerHTML=MZ.marks.length?MZ.marks.map(p=>{const r=pageRange(d,p);return `<button class="mrow${p===MZ.p?' cur':''}" type="button" data-mp="${p}"><span class="n">${p}</span><span class="t"><b>Page ${p}</b><span>${esc(S[r.s1-1].n)} ${r.s1}:${r.a1} · Juz ${juzOf(d,p)}</span></span><span class="pgn">Open</span></button>`}).join(''):'<p class="mempty">No bookmarks yet. Tap the bookmark at the top of any page to keep it here.</p>';
+  }
+  const c=box.querySelector('.cur');if(c&&!f)c.scrollIntoView({block:'center'});
+}
+$('#mIdx').onclick=()=>{$('#mFind').value='';openSheet('#mSheetIdx');mRenderList()};
+$('#mGo').onclick=()=>{$('#mFind').value='';MZ.tab='s';openSheet('#mSheetIdx');mRenderList();setTimeout(()=>$('#mFind').focus(),60)};
+document.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{MZ.tab=b.dataset.mt;mRenderList()});
+$('#mFind').addEventListener('input',()=>{if(MZ.tab!=='s')MZ.tab='s';mRenderList()});
+$('#mList').addEventListener('click',e=>{const r=e.target.closest('[data-mp]');if(r){closeSheets();mShow(+r.dataset.mp);window.scrollTo({top:0})}});
+$('#mGoForm').addEventListener('submit',async e=>{
+  e.preventDefault();const v=$('#mFind').value.trim();
+  const pm=v.match(/^(?:p|page|pg)\.?\s*(\d{1,3})$/i);
+  if(pm){const p=+pm[1];if(p>=1&&p<=604){closeSheets();mShow(p);return}toast('Pages run from 1 to 604.');return}
+  const vm=v.match(/^(\d{1,3})\s*:\s*(\d{1,3})$/);
+  if(vm){const s=+vm[1],a=+vm[2];if(s>=1&&s<=114&&a>=1&&a<=S[s-1].c){const d=await mData();closeSheets();mShow(pageOf(d,s,a));return}toast('That verse does not exist.');return}
+  const first=$('#mList [data-mp]');if(first){closeSheets();mShow(+first.dataset.mp)}else toast('Type a surah name, a surah number, a verse like 18:10, or a page like p 293.');
+});
 
 /* ---------- start ---------- */
 applyLook();renderChips();ps.value=1;syncPick();renderRecChips();renderRList();

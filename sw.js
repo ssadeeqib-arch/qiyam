@@ -1,8 +1,9 @@
 // Qiyam service worker: the app, the Quran text and tafsir you open, and any audio you download work offline.
-const SHELL = 'qiyam-shell-v13';
+const SHELL = 'qiyam-shell-v14';
 const DATA = 'qiyam-data-v1';
 const AUDIO = 'qiyam-audio-v1';
-const FILES = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'qiyam-ring-48.png', 'qiyam-ring-192.png', 'qiyam-ring-512.png'];
+const MUSHAF = 'qiyam-mushaf-v1';
+const FILES = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'qiyam-ring-48.png', 'qiyam-ring-192.png', 'qiyam-ring-512.png', 'data/mushaf.json'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -10,7 +11,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(
-    keys.filter(k => ![SHELL, DATA, AUDIO].includes(k)).map(k => caches.delete(k))
+    keys.filter(k => ![SHELL, DATA, AUDIO, MUSHAF].includes(k)).map(k => caches.delete(k))
   )).then(() => self.clients.claim()));
 });
 
@@ -41,6 +42,18 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open(AUDIO).then(async c => {
       const hit = await c.match(url.href);
       return hit ? fromSaved(req, hit) : fetch(req);
+    }));
+    return;
+  }
+
+  // Mushaf pages never change: saved copy first; each page you open is kept for offline reading.
+  if (url.origin === self.location.origin && /\/mushaf\/\d{3}\.webp$/.test(url.pathname)) {
+    e.respondWith(caches.open(MUSHAF).then(async c => {
+      const hit = await c.match(url.href, { ignoreSearch: true });
+      if (hit) return hit;
+      const res = await fetch(req);
+      if (res.ok) c.put(url.href, res.clone());
+      return res;
     }));
     return;
   }
