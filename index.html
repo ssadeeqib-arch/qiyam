@@ -35,159 +35,55 @@ button{cursor:pointer}
 </head>
 <body>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="st" width="64" height="64" patternUnits="userSpaceOnUse"><g fill="none" stroke="#8fd2ff" stroke-width=".8" opacity=".5"><rect x="16" y="16" width="32" height="32"/><rect x="16" y="16" width="32" height="32" transform="rotate(45 32 32)"/><circle cx="32" cy="32" r="7"/><path d="M0 0L10 10M64 0L54 10M0 64L10 54M64 64L54 54"/></g></pattern><radialGradient id="disc" cx="50%" cy="50%" r="50%"><stop offset=".3" stop-color="#1d4a8c"/><stop offset=".62" stop-color="#0d2a55"/><stop offset="1" stop-color="#081b38"/></radialGradient><linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bfe6ff" stop-opacity=".0"/><stop offset=".45" stop-color="#bfe6ff" stop-opacity=".28"/><stop offset=".55" stop-color="#bfe6ff" stop-opacity=".0"/></linearGradient></defs></svg>
+
 <style>
-.top{position:relative;background:var(--grad);color:#eef5ff;padding:calc(22px + env(safe-area-inset-top)) 0 26px;overflow:hidden}
-.top svg.pat{position:absolute;inset:0;width:100%;height:100%;opacity:.5}
-.top .wrap{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.brand h1{margin:0;font:700 40px/1.05 Amiri,serif;letter-spacing:.01em}
-.brand h1 span{font-family:'Amiri Quran',serif;color:var(--gold2);font-weight:400;margin-inline-start:10px;font-size:34px;line-height:1.6;display:inline-block;vertical-align:-4px}
-.brand p{margin:6px 0 0;color:#bcd2f0;font-size:15px;max-width:44ch}
-.topbtns{display:flex;gap:8px}
-.topbtns .btn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22);color:#eef5ff}
+.top{position:sticky;top:0;z-index:15;background:var(--grad);color:#eef5ff;padding:calc(10px + env(safe-area-inset-top)) 0 10px;overflow:hidden;box-shadow:0 8px 24px -16px rgba(5,20,45,.6)}
+.top .pat{position:absolute;inset:0;width:100%;height:100%;opacity:.45}
+.top .wrap{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand h1{margin:0;font:700 26px/1.2 Amiri,serif}
+.brand h1 span{font-family:'Amiri Quran',serif;color:var(--gold2);font-weight:400;margin-inline-start:8px;font-size:24px;line-height:1.6}
+.brand .pg{font-size:14px;color:#bcd2f0;font-weight:600}
+.view[hidden]{display:none}
+.view{padding-top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 14px 34px -24px rgba(11,36,71,.45)}
+.hint{margin:0 0 12px;color:var(--mute);font-size:14px}
+h2.sec{margin:22px 0 10px;font:700 22px/1.25 Amiri,serif}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 4px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600;white-space:nowrap}
+.chip.preset{border-style:dashed}
+.err{color:#b3261e;font-size:14px;margin:8px 0 0}
 </style>
 <header class="top">
-  <svg class="pat" aria-hidden="true"><defs><pattern id="st" width="64" height="64" patternUnits="userSpaceOnUse"><g fill="none" stroke="#8fd2ff" stroke-width=".8" opacity=".5"><rect x="16" y="16" width="32" height="32"/><rect x="16" y="16" width="32" height="32" transform="rotate(45 32 32)"/><circle cx="32" cy="32" r="7"/><path d="M0 0L10 10M64 0L54 10M0 64L10 54M64 64L54 54"/></g></pattern><linearGradient id="fade" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".15"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="m"><rect width="100%" height="100%" fill="url(#fade)"/></mask></defs><rect width="100%" height="100%" fill="url(#st)" mask="url(#m)"/></svg>
+  <svg class="pat" aria-hidden="true"><rect width="100%" height="100%" fill="url(#st)"/></svg>
   <div class="wrap">
-    <div class="brand">
-      <h1>Qiyam<span lang="ar">قيام</span></h1>
-      <p>Choose the verses you want to carry into your prayer. Read them, understand them, hear them, repeat them.</p>
-    </div>
-    <div class="topbtns">
-      <button class="btn" id="offBtn" aria-controls="offline" aria-expanded="false">Offline</button>
-      <button class="btn" id="themeBtn" aria-label="Change theme">Theme: auto</button>
-    </div>
+    <div class="brand"><h1>Qiyam<span lang="ar">قيام</span></h1><span class="pg" id="pgTitle">Focus</span></div>
   </div>
 </header>
 
+<!-- ============ HOME: FOCUS ============ -->
 <style>
-.focus{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:-14px;position:relative;box-shadow:0 14px 34px -20px rgba(11,36,71,.45)}
-.focus h2{margin:0 0 4px;font:700 22px/1.2 Amiri,serif}
-.hint{margin:0 0 12px;color:var(--mute);font-size:14px}
-.qrow{display:flex;gap:8px}
-.qrow input{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 14px;font-size:16px}
-.pick{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1fr) minmax(0,1fr) auto auto;gap:8px;margin-top:10px;align-items:end}
-.pick label{font-size:13px;color:var(--mute);display:grid;gap:4px}
-.pick select,.pick input{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px;width:100%}
-.pickd summary{min-height:44px;display:flex;align-items:center;margin-top:8px;font-weight:600;font-size:15px;color:var(--deep);cursor:pointer}
-.err{color:#b3261e;font-size:14px;margin:8px 0 0;min-height:0}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.chip{display:inline-flex;align-items:center;gap:4px;min-height:38px;padding:0 6px 0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:14px;font-weight:600}
-.chip.preset{padding-right:14px;border-style:dashed}
-.chip .x{border:0;background:none;width:30px;height:30px;border-radius:50%;color:var(--mute);font-size:18px;line-height:1}
-.saveform{display:none;gap:8px;margin-top:10px}
-.saveform.on{display:flex}
-.saveform input{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
-@media(max-width:600px){.pick{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pick label:first-child{grid-column:1/-1}.brand h1{font-size:34px}}
-</style>
-<style>
-.tabs{display:flex;gap:6px;margin:-14px auto 0;position:relative;z-index:2;max-width:860px;padding:0 max(16px,env(safe-area-inset-left))}
-.tabs button{flex:1;min-height:50px;border-radius:16px 16px 0 0;border:1px solid var(--line);border-bottom:0;background:color-mix(in srgb,var(--card) 70%,var(--bg));font-weight:700;font-size:16px;color:var(--mute)}
-.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 -8px 20px -14px rgba(11,36,71,.5)}
-.tabs + main .focus{margin-top:0;border-top-left-radius:0;border-top-right-radius:0}
-.rchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-.rchips::-webkit-scrollbar{display:none}
-.rchips button{flex:none;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:transparent;color:#eef5ff;font-size:13px;font-weight:600}
-.rchips button[aria-pressed=true]{background:#eef5ff;color:#0b2447;border-color:transparent}
-.rchips .lab{flex:none;align-self:center;font-size:12.5px;color:#b8cdeb;margin-inline-end:2px}
-</style>
-<nav class="tabs" role="tablist" aria-label="Qiyam views">
-  <button role="tab" id="tabFocus" aria-selected="true" aria-controls="focusView">Focus &amp; memorise</button>
-  <button role="tab" id="tabRadio" aria-selected="false" aria-controls="radioView">Quran Radio</button>
-</nav>
-<main class="wrap" id="focusView">
-<section class="focus" aria-labelledby="fh">
-  <h2 id="fh">What do you want to focus on?</h2>
-  <p class="hint">Type references, or pick below. Examples: <b>2:255</b> · <b>2:284-286</b> · <b>67</b> · <b>Kahf 1-10</b> · <b>112-114</b> · several at once, separated by commas.</p>
-  <form class="qrow" id="qform">
-    <input id="q" autocomplete="off" spellcheck="false" aria-label="Verses to focus on" placeholder="e.g. 2:255, 2:285-286">
-    <button class="btn pri" type="submit">Focus</button>
-  </form>
-  <details class="pickd"><summary>Or choose from the list of surahs</summary>
-  <div class="pick">
-    <label>Surah<select id="ps"></select></label>
-    <label>From verse<input id="pf" type="number" min="1" inputmode="numeric"></label>
-    <label>To verse<input id="pt" type="number" min="1" inputmode="numeric"></label>
-    <button class="btn pri" id="pset" type="button">Focus</button>
-    <button class="btn" id="padd" type="button">Add</button>
-  </div>
-  </details>
-  <p class="err" id="err" role="alert"></p>
-  <div class="chips" id="chips"></div>
-  <form class="saveform" id="saveform"><input id="savename" placeholder="Name this focus, e.g. Night prayer — week 1" aria-label="Name for this focus"><button class="btn pri" type="submit">Save</button></form>
-</section>
-
-<style>
-.offline{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:14px}
-.offline[hidden]{display:none}
-.offline h2{margin:0 0 4px;font:700 22px/1.3 Amiri,serif}
-.okline{display:flex;gap:8px;align-items:flex-start;font-size:15px;margin:6px 0}
-.okline i{flex:none;width:20px;height:20px;border-radius:50%;background:var(--gold);color:#fff;display:grid;place-items:center;font-style:normal;font-size:12px;margin-top:2px}
-.okline.wait i{background:var(--line);color:var(--mute)}
-.dlgrp{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
-.dlgrp h3{margin:0 0 8px;font-size:16px}
-.ckrow{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px}
-.ckrow input{flex:none;width:20px;height:20px;accent-color:var(--deep)}
-.dlrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.dlrow .btn{font-size:14px;flex:1 1 260px;text-align:start;padding:10px 16px;line-height:1.35}
-.dlprog{margin-top:12px;display:none}
-.dlprog.on{display:block}
-.dlprog .bar2{height:8px;border-radius:8px;background:var(--line);overflow:hidden}
-.dlprog .bar2 i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
-.dlprog p{margin:6px 0 0;font-size:14px;color:var(--mute)}
-.store{font-size:14px;color:var(--mute);margin:12px 0 0}
-</style>
-<section class="offline" id="offline" hidden aria-labelledby="offh">
-  <h2 id="offh">Use Qiyam offline</h2>
-  <p class="hint">Download what you need while you have internet. Downloaded verses play without a connection.</p>
-  <p class="okline" id="okApp"><i>✓</i><span>The app itself works offline.</span></p>
-  <p class="okline wait" id="okText"><i>…</i><span>Saving the full Quran text and Sahih International translation…</span></p>
-  <div class="dlgrp">
-    <h3 id="selH">This selection</h3>
-    <label class="ckrow"><input type="checkbox" id="dlRec" checked> <span id="dlRecL">Recitation</span></label>
-    <label class="ckrow"><input type="checkbox" id="dlEn" checked> English translation audio</label>
-    <label class="ckrow"><input type="checkbox" id="dlTf" checked> <span id="dlTfL">Tafsir text and narration</span></label>
-    <div class="dlrow"><button class="btn pri" id="dlSel" type="button">Download this selection</button></div>
-  </div>
-  <div class="dlgrp">
-    <h3>The whole Quran</h3>
-    <p class="hint" style="margin-bottom:4px">These are large. Use Wi-Fi.</p>
-    <div class="dlrow">
-      <button class="btn" id="dlAllRadio" type="button">Quran Radio — all 114 surahs, <span id="dlAllRadN">reciter</span> (about 1–1.5 GB)</button>
-      <button class="btn" id="dlAllRec" type="button">Focus — verse-by-verse recitation, <span id="dlAllRecN">reciter</span> (about 1 GB)</button>
-      <button class="btn" id="dlAllEn" type="button">English translation audio (about 250 MB)</button>
-      <button class="btn" id="dlAllTfA" type="button">Ibn Kathir narration (about 250 MB)</button>
-      <button class="btn" id="dlAllTfT" type="button">Tafsir text, all surahs (about 20 MB)</button>
-    </div>
-  </div>
-  <div class="dlprog" id="dlProg" role="status"><div class="bar2"><i id="dlBar"></i></div><p id="dlTxt"></p><div class="dlrow"><button class="btn" id="dlStop" type="button">Stop downloading</button></div></div>
-  <p class="store" id="storeTxt"></p>
-  <div class="dlrow"><button class="btn ghost" id="dlClear" type="button">Remove downloaded audio</button></div>
-</section>
-
-<style>
-.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;margin:22px 0 10px}
-.sum h3{margin:0;font:700 24px/1.2 Amiri,serif}
-.sum p{margin:2px 0 0;color:var(--mute);font-size:14px}
-.meter{height:6px;border-radius:6px;background:var(--line);margin-top:8px;overflow:hidden;width:220px;max-width:100%}
-.meter i{display:block;height:100%;background:var(--gold);width:0;transition:width .4s}
-.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.hero{background:var(--grad);color:#eef5ff;border:0;position:relative;overflow:hidden}
+.hero .pat{position:absolute;inset:0;width:100%;height:100%;opacity:.3}
+.hero>*{position:relative}
+.hero .lab{font-size:13px;color:#b8cdeb;font-weight:600}
+.hero h2{margin:4px 0 2px;font:700 28px/1.2 Amiri,serif;text-wrap:balance}
+.hero p{margin:0;color:#cfe0f6;font-size:14px}
+.meter{height:6px;border-radius:6px;background:rgba(255,255,255,.18);margin-top:10px;overflow:hidden}
+.meter i{display:block;height:100%;background:#8fd2ff;width:0;transition:width .4s}
+.plan{margin-top:12px;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#eef5ff;font-size:13.5px;font-weight:600}
+.hacts{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;margin-top:14px}
+.hacts button{min-height:48px;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#eef5ff;font-weight:700;font-size:14.5px;line-height:1.2;padding:0 8px;display:flex;align-items:center;justify-content:center;gap:8px}
+.hacts .go{background:linear-gradient(160deg,#c5ebff,#6cc0ff);color:#0b2447;border:0}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 4px}
 .tog{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600}
 .tog[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff}
 .tools select{min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:14px;max-width:100%}
 .sz{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--card)}
 .sz button{border:0;background:none;min-width:44px;min-height:40px;font-weight:700}
 </style>
-<section class="bar" aria-live="polite">
-  <div class="sum"><h3 id="ftitle">—</h3><p id="fsub"></p><div class="meter" aria-hidden="true"><i id="fmeter"></i></div></div>
-  <button class="btn ghost" id="saveBtn" type="button">Save this focus</button>
-</section>
-<div class="tools">
-  <button class="tog" id="tEn" aria-pressed="true">Translation</button>
-  <button class="tog" id="tHide" aria-pressed="false">Test me</button>
-  <span class="sz" role="group" aria-label="Arabic text size"><button id="aMinus" aria-label="Smaller Arabic">A−</button><button id="aPlus" aria-label="Larger Arabic">A+</button></span>
-  <select id="tafSel" aria-label="Tafsir source"></select>
-</div>
-
 <style>
 .surahHead{margin:26px 0 12px;text-align:center}
 .surahHead .ar{font:400 30px/2.3 'Amiri Quran',serif;color:var(--gold);padding-bottom:4px}
@@ -222,27 +118,94 @@ body.hide .v .arT{cursor:pointer}
 .tfacts{display:flex;gap:8px;margin:6px 0 4px}
 .msg{color:var(--mute);text-align:center;padding:30px 0}
 </style>
-<div id="list"><p class="msg">Loading…</p></div>
-<p class="hint" style="text-align:center;margin:20px 0 0">Text: Uthmani script and Sahih International via alquran.cloud · Tafsir via the open spa5k Tafsir API · Recitation via EveryAyah.com · English narration is a synthetic voice</p>
+<main class="view wrap" id="viewHome" aria-label="Focus">
+  <section class="card hero" aria-live="polite">
+    <svg class="pat" aria-hidden="true"><rect width="100%" height="100%" fill="url(#st)"/></svg>
+    <div class="lab">Your focus</div>
+    <h2 id="ftitle">—</h2>
+    <p id="fsub"></p>
+    <div class="meter" aria-hidden="true"><i id="fmeter"></i></div>
+    <button class="plan" id="planChip" type="button"><svg class="ico" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 01-3 3H3"/></svg><span id="planTxt">Straight through · then stop</span></button>
+    <div class="hacts">
+      <button class="go" id="heroPlay" type="button"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><span>Play</span></button>
+      <button id="chgBtn" type="button">Change verses</button>
+      <button id="saveBtn" type="button">Save</button>
+    </div>
+  </section>
+  <h2 class="sec">Quick picks</h2>
+  <div class="chips" id="chips"></div>
+  <div class="tools">
+  <button class="tog" id="tEn" aria-pressed="true">Translation</button>
+  <button class="tog" id="tHide" aria-pressed="false">Test me</button>
+  <span class="sz" role="group" aria-label="Arabic text size"><button id="aMinus" aria-label="Smaller Arabic">A−</button><button id="aPlus" aria-label="Larger Arabic">A+</button></span>
+  <select id="tafSel" aria-label="Tafsir source"></select>
+</div>
+  <div id="list"><p class="msg">Loading…</p></div>
 </main>
 
+<!-- ============ SAVED ============ -->
 <style>
-.radio{max-width:860px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left))}
-.radio[hidden]{display:none}
-.rcard{background:var(--grad);color:#eef5ff;border-radius:0 0 22px 22px;padding:22px 18px 18px;position:relative;overflow:hidden;box-shadow:0 18px 40px -22px rgba(11,36,71,.7)}
-.rcard .rar{font:400 40px/2.1 'Amiri Quran',serif;color:#8fd2ff;text-align:center;position:relative}
-.rcard .ren{text-align:center;font-weight:700;font-size:17px;position:relative}
-.rcard .rmeta{text-align:center;font-size:14px;color:#b8cdeb;margin-top:2px;position:relative}
-.rverse{margin-top:14px;background:rgba(255,255,255,.08);border-radius:16px;padding:12px 14px;position:relative;min-height:60px}
+.grp{margin-bottom:14px}
+.grp .gh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.grp .gh h3{flex:1;margin:0;font:700 19px/1.3 Amiri,serif}
+.grp .gh small{color:var(--mute);font-size:13px;font-weight:600}
+.gmenu{border:0;background:none;width:40px;height:40px;border-radius:50%;color:var(--mute);font-size:20px}
+.setrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.setrow:first-of-type{border-top:0}
+.setrow .si{flex:1}
+.setrow .si b{display:block;font-size:15.5px}
+.setrow .si span{display:block;font-size:13px;color:var(--mute)}
+.setrow .mini{height:4px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden;max-width:220px}
+.setrow .mini i{display:block;height:100%;background:var(--gold)}
+.rb{min-height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:14px}
+.rb.pri{background:var(--deep);border-color:var(--deep);color:#fff}
+.rowmore{display:none;gap:8px;flex-wrap:wrap;padding:0 0 10px}
+.rowmore.on{display:flex}
+.rowmore select{min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:14px}
+.newg{display:flex;gap:8px;margin:10px 0 16px}
+.newg input,.sheet input[type=text],.sheet select{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
+.empty{color:var(--mute);font-size:14px;padding:6px 0}
+</style>
+<section class="view wrap" id="viewSaved" hidden aria-labelledby="savedH">
+  <h2 class="sec" id="savedH" style="margin-top:4px">Saved focus sets</h2>
+  <p class="hint">Keep your verses in groups — for example Night prayer, Fajr, or Juz 'Amma. Tap Play to recite a set, or Open to study it on the Focus page.</p>
+  <form class="newg" id="newgForm"><input id="newgName" type="text" placeholder="New group name, e.g. Night prayer" aria-label="New group name"><button class="btn pri" type="submit">Add group</button></form>
+  <div id="groups"></div>
+  <h2 class="sec">Suggested</h2>
+  <div class="card" id="suggest"></div>
+</section>
+
+<!-- ============ QURAN RADIO (CD) ============ -->
+<style>
+.radio{max-width:860px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left)) 0}
+.cd{background:var(--grad);color:#eef5ff;border-radius:24px;padding:20px 18px 18px;position:relative;overflow:hidden;box-shadow:0 18px 40px -22px rgba(11,36,71,.7)}
+.cd>.pat{position:absolute;inset:0;width:100%;height:100%;opacity:.25}
+.cd>*{position:relative}
+.cdtop{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:16px;align-items:center}
+.disc{width:100%;aspect-ratio:1;display:block}
+.disc.spin{animation:spin 6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.cdtxt .rar{font:400 32px/2 'Amiri Quran',serif;color:#8fd2ff}
+.cdtxt .ren{font-weight:700;font-size:18px}
+.cdtxt .rmeta{font-size:13.5px;color:#b8cdeb;margin-top:2px}
+.rchips2{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:14px}
+.rchips2::-webkit-scrollbar{display:none}
+.seek{margin-top:14px}
+.seek input{width:100%;accent-color:#8fd2ff;height:28px}
+.seek .tm{display:flex;justify-content:space-between;font-size:12.5px;color:#b8cdeb;font-variant-numeric:tabular-nums}
+.cdctl{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:6px}
+.cdctl .pb{width:52px;height:52px}
+.cdctl .pb.big{width:72px;height:72px}
+.cdctl .pb.big .ico{width:30px;height:30px}
+.rverse{margin-top:14px;background:rgba(255,255,255,.08);border-radius:16px;padding:12px 14px;min-height:60px}
 .rverse[hidden]{display:none}
 .rverse .va{font:400 26px/2.2 'Amiri Quran',serif;direction:rtl;text-align:right}
 .rverse .ve{font-size:15px;color:#d7e6fa;margin-top:2px}
 .rverse .vn{font-size:12.5px;color:#b8cdeb;font-weight:700}
-.rrow{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:14px;position:relative}
-.pb[hidden]{display:none}
-.rrow button{min-height:38px;padding:0 13px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:transparent;color:#eef5ff;font-size:13.5px;font-weight:600}
+.rrow{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:14px}
+.rrow button{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:transparent;color:#eef5ff;font-size:13.5px;font-weight:600}
 .rrow button[aria-pressed=true]{background:#eef5ff;color:#0b2447;border-color:transparent}
-.rlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:18px 0 30px}
+.rlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:12px 0 24px}
 .rlist button{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);text-align:start}
 .rlist button[aria-current=true]{border-color:var(--gold);background:var(--hl)}
 .rlist .no{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--deep) 12%,transparent);color:var(--deep);font-weight:700;font-size:13px}
@@ -250,15 +213,23 @@ body.hide .v .arT{cursor:pointer}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .rlist .no{color:#8fd2ff}}
 .rlist .nm{flex:1;font-weight:600;font-size:15px;line-height:1.3}
 .rlist .nm small{display:block;font-weight:500;color:var(--mute);font-size:12.5px}
-.rlist .na{flex:none;font:400 20px/1.9 'Amiri Quran',serif;color:var(--gold)}
-.rfind{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px;margin-top:18px}
+.rfind{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px}
+@media(max-width:420px){.cdtop{grid-template-columns:110px minmax(0,1fr)}.cdtxt .rar{font-size:26px}}
 </style>
-<section class="radio" id="radioView" hidden aria-label="Quran Radio">
-  <div class="rcard">
-    <svg class="pat" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;opacity:.35"><rect width="100%" height="100%" fill="url(#st)"/></svg>
-    <div class="rar" id="rAr" lang="ar">سُورَةُ الفَاتِحَةِ</div>
-    <div class="ren" id="rEn">1. Al-Fatihah</div>
-    <div class="rmeta" id="rMeta">7 verses</div>
+<section class="view radio" id="viewRadio" hidden aria-label="Quran Radio">
+  <div class="cd">
+    <svg class="pat" aria-hidden="true"><rect width="100%" height="100%" fill="url(#st)"/></svg>
+    <div class="cdtop">
+      <svg class="disc" id="disc" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="98" fill="url(#disc)"/><g fill="none" stroke="#8fd2ff" stroke-opacity=".18"><circle cx="100" cy="100" r="88"/><circle cx="100" cy="100" r="76"/><circle cx="100" cy="100" r="64"/><circle cx="100" cy="100" r="52"/></g><circle cx="100" cy="100" r="98" fill="url(#sheen)"/><circle cx="100" cy="100" r="34" fill="#eef5ff"/><circle cx="100" cy="100" r="34" fill="none" stroke="#8fd2ff" stroke-width="2"/><text id="discNo" x="100" y="108" text-anchor="middle" font-family="Manrope,system-ui" font-weight="700" font-size="22" fill="#0b2447">1</text><circle cx="100" cy="100" r="5" fill="#0b2447"/></svg>
+      <div class="cdtxt"><div class="rar" id="rAr" lang="ar">سُورَةُ الفَاتِحَةِ</div><div class="ren" id="rEn">1. Al-Fatihah</div><div class="rmeta" id="rMeta">7 verses</div></div>
+    </div>
+    <div class="rchips rchips2" data-recchips role="group" aria-label="Reciter"></div>
+    <div class="seek"><input type="range" id="rSeek" min="0" max="1000" value="0" aria-label="Position in surah"><div class="tm"><span id="rCur">0:00</span><span id="rDur">0:00</span></div></div>
+    <div class="cdctl">
+      <button class="pb" id="rPrev" type="button" aria-label="Previous surah"><svg class="ico" viewBox="0 0 24 24"><path d="M19 20L9 12l10-8z"/><path d="M5 19V5"/></svg></button>
+      <button class="pb big" id="rPlayBtn" type="button" aria-label="Play"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg></button>
+      <button class="pb" id="rNext" type="button" aria-label="Next surah"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4l10 8-10 8z"/><path d="M19 5v14"/></svg></button>
+    </div>
     <div class="rverse" id="rVerse" hidden><div class="vn" id="rVn"></div><div class="va" id="rVa" lang="ar"></div><div class="ve" id="rVe"></div></div>
     <div class="rrow" role="group" aria-label="After this surah" id="rRep">
       <button type="button" data-rrep="on">Play on</button>
@@ -267,12 +238,146 @@ body.hide .v .arT{cursor:pointer}
       <button type="button" data-rrep="stop">Stop after surah</button>
     </div>
   </div>
+  <h2 class="sec">All 114 surahs</h2>
   <input class="rfind" id="rFind" type="search" placeholder="Find a surah — name or number" aria-label="Find a surah">
   <div class="rlist" id="rList"></div>
 </section>
 
+<!-- ============ DOWNLOADS ============ -->
 <style>
-.player{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--grad);color:#eef5ff;padding:10px 0 calc(10px + env(safe-area-inset-bottom));box-shadow:0 -12px 30px -14px rgba(5,20,45,.55)}
+.offline{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:14px}
+.offline[hidden]{display:none}
+.offline h2{margin:0 0 4px;font:700 22px/1.3 Amiri,serif}
+.okline{display:flex;gap:8px;align-items:flex-start;font-size:15px;margin:6px 0}
+.okline i{flex:none;width:20px;height:20px;border-radius:50%;background:var(--gold);color:#fff;display:grid;place-items:center;font-style:normal;font-size:12px;margin-top:2px}
+.okline.wait i{background:var(--line);color:var(--mute)}
+.dlgrp{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.dlgrp h3{margin:0 0 8px;font-size:16px}
+.ckrow{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px}
+.ckrow input{flex:none;width:20px;height:20px;accent-color:var(--deep)}
+.dlrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.dlrow .btn{font-size:14px;flex:1 1 260px;text-align:start;padding:10px 16px;line-height:1.35}
+.dlprog{margin-top:12px;display:none}
+.dlprog.on{display:block}
+.dlprog .bar2{height:8px;border-radius:8px;background:var(--line);overflow:hidden}
+.dlprog .bar2 i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
+.dlprog p{margin:6px 0 0;font-size:14px;color:var(--mute)}
+.store{font-size:14px;color:var(--mute);margin:12px 0 0}
+</style>
+<section class="view wrap" id="viewDownloads" hidden aria-labelledby="offh">
+<div class="card offline" id="offline">
+  <h2 id="offh">Use Qiyam offline</h2>
+  <p class="hint">Download what you need while you have internet. Downloaded verses play without a connection.</p>
+  <p class="okline" id="okApp"><i>✓</i><span>The app itself works offline.</span></p>
+  <p class="okline wait" id="okText"><i>…</i><span>Saving the full Quran text and Sahih International translation…</span></p>
+  <div class="dlgrp">
+    <h3 id="selH">This selection</h3>
+    <label class="ckrow"><input type="checkbox" id="dlRec" checked> <span id="dlRecL">Recitation</span></label>
+    <label class="ckrow"><input type="checkbox" id="dlEn" checked> English translation audio</label>
+    <label class="ckrow"><input type="checkbox" id="dlTf" checked> <span id="dlTfL">Tafsir text and narration</span></label>
+    <div class="dlrow"><button class="btn pri" id="dlSel" type="button">Download this selection</button></div>
+  </div>
+  <div class="dlgrp">
+    <h3>The whole Quran</h3>
+    <p class="hint" style="margin-bottom:4px">These are large. Use Wi-Fi.</p>
+    <div class="dlrow">
+      <button class="btn" id="dlAllRadio" type="button">Quran Radio — all 114 surahs, <span id="dlAllRadN">reciter</span> (about 1–1.5 GB)</button>
+      <button class="btn" id="dlAllRec" type="button">Focus — verse-by-verse recitation, <span id="dlAllRecN">reciter</span> (about 1 GB)</button>
+      <button class="btn" id="dlAllEn" type="button">English translation audio (about 250 MB)</button>
+      <button class="btn" id="dlAllTfA" type="button">Ibn Kathir narration (about 250 MB)</button>
+      <button class="btn" id="dlAllTfT" type="button">Tafsir text, all surahs (about 20 MB)</button>
+    </div>
+  </div>
+  <div class="dlprog" id="dlProg" role="status"><div class="bar2"><i id="dlBar"></i></div><p id="dlTxt"></p><div class="dlrow"><button class="btn" id="dlStop" type="button">Stop downloading</button></div></div>
+  <p class="store" id="storeTxt"></p>
+  <div class="dlrow"><button class="btn ghost" id="dlClear" type="button">Remove downloaded audio</button></div>
+</div>
+</section>
+
+<!-- ============ SETTINGS ============ -->
+<style>
+.setcard{margin-bottom:14px}
+.setcard h3{margin:0 0 10px;font-size:16px}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-top:1px solid var(--line)}
+.srow:first-of-type{border-top:0}
+.srow span{font-size:15px}
+.segl{display:flex;gap:6px;flex-wrap:wrap}
+.segl button{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:14px}
+.segl button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff}
+.rchips3 button{flex:none;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:14px}
+.rchips3 button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff}
+.rchips3 .lab{display:none}
+.about{font-size:14px;color:var(--mute);line-height:1.6}
+</style>
+<section class="view wrap" id="viewSettings" hidden aria-label="Settings">
+  <div class="card setcard"><h3>Appearance</h3>
+    <div class="srow"><span>Theme</span><div class="segl" id="themeSeg"><button type="button" data-th="auto">Auto</button><button type="button" data-th="light">Light</button><button type="button" data-th="dark">Dark</button></div></div>
+    <div class="srow"><span>Arabic text size</span><div class="segl"><button type="button" id="sMinus" aria-label="Smaller Arabic">A−</button><button type="button" id="sPlus" aria-label="Larger Arabic">A+</button></div></div>
+    <div class="srow"><span>Show translation under verses</span><div class="segl"><button type="button" id="sEn" aria-pressed="true">On</button></div></div>
+  </div>
+  <div class="card setcard"><h3>Reciter</h3>
+    <div class="rchips rchips3" data-recchips role="group" aria-label="Reciter" style="flex-wrap:wrap"></div>
+    <p class="hint" style="margin:10px 0 0">You can also switch reciter from the player at any time. Repeats, pauses, speed and what to play are under the sliders button in the player.</p>
+  </div>
+  <div class="card setcard"><h3>About Qiyam</h3>
+    <p class="about">Text: Uthmani script and Sahih International via alquran.cloud. Tafsir via the open spa5k Tafsir API. Recitation via EveryAyah.com and mp3quran.net. Verse timings for Sheikh Asim Al-Luhaidan were worked out by matching his recordings to the text. English narration is a synthetic voice.</p>
+  </div>
+</section>
+
+<!-- ============ SHEETS ============ -->
+<style>
+.sheet{position:fixed;inset:0;z-index:40;display:none;align-items:flex-end;justify-content:center;background:rgba(5,15,35,.45)}
+.sheet.on{display:flex}
+.sheet .box{width:100%;max-width:860px;max-height:88vh;overflow:auto;background:var(--card);border-radius:22px 22px 0 0;padding:18px max(18px,env(safe-area-inset-left)) calc(22px + env(safe-area-inset-bottom));box-shadow:0 -20px 40px -20px rgba(0,0,0,.5)}
+.sheet .sh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.sheet h2{margin:0;font:700 22px/1.25 Amiri,serif}
+.sheet .x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:22px;line-height:1}
+.qrow{display:flex;gap:8px}
+.qrow input{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 14px;font-size:16px}
+.pick{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px;align-items:end}
+.pick label{font-size:13px;color:var(--mute);display:grid;gap:4px}
+.pick select,.pick input{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px;width:100%}
+.pickbtns{display:flex;gap:8px;margin-top:10px}
+.pickbtns .btn{flex:1}
+.shsub{margin:18px 0 6px;font-size:15px;font-weight:700}
+.sheet .chips{flex-wrap:wrap;overflow:visible}
+@media(max-width:600px){.pick{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pick label:first-child{grid-column:1/-1}}
+</style>
+<div class="sheet" id="pickSheet" role="dialog" aria-modal="true" aria-labelledby="fh">
+  <div class="box">
+    <div class="sh"><h2 id="fh">Choose verses to focus on</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+    <p class="hint">Type references: <b>2:255</b> · <b>2:284-286</b> · <b>67</b> · <b>Kahf 1-10</b> · <b>112-114</b>, several separated by commas.</p>
+    <form class="qrow" id="qform">
+      <input id="q" autocomplete="off" spellcheck="false" aria-label="Verses to focus on" placeholder="e.g. 2:255, 2:285-286">
+      <button class="btn pri" type="submit">Focus</button>
+    </form>
+    <p class="err" id="err" role="alert"></p>
+    <div class="shsub">Or pick a surah and verses</div>
+    <div class="pick">
+      <label>Surah<select id="ps"></select></label>
+      <label>From verse<input id="pf" type="number" min="1" inputmode="numeric"></label>
+      <label>To verse<input id="pt" type="number" min="1" inputmode="numeric"></label>
+    </div>
+    <div class="pickbtns"><button class="btn pri" id="pset" type="button">Focus on these</button><button class="btn" id="padd" type="button">Add to current focus</button></div>
+    <div class="shsub">Suggested</div>
+    <div class="chips" id="sheetChips"></div>
+  </div>
+</div>
+<div class="sheet" id="saveSheet" role="dialog" aria-modal="true" aria-labelledby="saveH">
+  <div class="box">
+    <div class="sh"><h2 id="saveH">Save this focus</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+    <form id="saveform" style="display:grid;gap:10px">
+      <label class="hint" style="margin:0">Name<input id="savename" type="text" style="display:block;width:100%;margin-top:4px" placeholder="e.g. Night prayer — week 1"></label>
+      <label class="hint" style="margin:0">Group<select id="saveGroup" style="display:block;width:100%;margin-top:4px"></select></label>
+      <input id="saveNewG" type="text" placeholder="Name of the new group" hidden aria-label="Name of the new group">
+      <button class="btn pri" type="submit" style="min-height:50px">Save</button>
+    </form>
+  </div>
+</div>
+
+<!-- ============ PLAYER + NAV ============ -->
+<style>
+.player{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:20;background:var(--grad);color:#eef5ff;padding:10px 0;border-radius:18px 18px 0 0;box-shadow:0 -12px 30px -14px rgba(5,20,45,.55)}
 .player .wrap{display:grid;gap:8px}
 .prog{height:14px;padding:5px 0;background:none;cursor:pointer}.prog i{border-radius:3px}.prog::before{content:"";display:block;height:4px;margin-bottom:-4px;background:rgba(255,255,255,.16);border-radius:3px}
 .tfsrc{align-self:center;font-size:13px;color:var(--mute)}
@@ -302,22 +407,45 @@ body.hide .v .arT{cursor:pointer}
 .stepper input{width:64px;min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:#0c2a55;color:#eef5ff;text-align:center;font-size:16px}
 .phint{margin:0;font-size:13px;color:#b8cdeb}
 @media(max-width:600px){.panel{grid-template-columns:repeat(2,minmax(0,1fr))}.panel .wide,.panel .ck{grid-column:1/-1}}
-.toast{position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d1a15;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:30;max-width:90vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(var(--pbh,64px) + 20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d1a15;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:30;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
 </style>
-<section class="player" aria-label="Recitation player">
+<style>
+.player[hidden],.rmini[hidden]{display:none}
+.rchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.rchips::-webkit-scrollbar{display:none}
+.rchips button{flex:none;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:transparent;color:#eef5ff;font-size:13px;font-weight:600}
+.rchips button[aria-pressed=true]{background:#eef5ff;color:#0b2447;border-color:transparent}
+.rchips .lab{flex:none;align-self:center;font-size:12.5px;color:#b8cdeb;margin-inline-end:2px}
+.rchips.rchips3 button{color:var(--ink);border-color:var(--line);background:var(--bg)}
+.rchips.rchips3 button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff}
+.rmini{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:20;background:var(--grad);color:#eef5ff;border-radius:18px 18px 0 0;padding:8px 0;box-shadow:0 -12px 30px -14px rgba(5,20,45,.55)}
+.rmini .wrap{display:flex;align-items:center;gap:10px}
+.rmini .rmtxt{flex:1;border:0;background:none;color:inherit;text-align:start;min-height:44px}
+.rmini .rmtxt b{display:block;font-size:15px}
+.rmini .rmtxt span{display:block;font-size:12.5px;color:#b8cdeb}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -6px 20px -16px rgba(11,36,71,.5)}
+.bnav .wrap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:64px}
+.bnav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:600;color:var(--mute);min-height:44px}
+.bnav button .ico{width:23px;height:23px}
+.bnav button[aria-current=page]{color:var(--deep)}
+:root[data-theme=dark] .bnav button[aria-current=page]{color:#8fd2ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .bnav button[aria-current=page]{color:#8fd2ff}}
+.bnav button[aria-current=page] .ico{stroke-width:2.4}
+body{padding-bottom:calc(var(--pbh,64px) + 24px + env(safe-area-inset-bottom))}
+</style>
+<section class="player" id="player" aria-label="Focus player">
   <div class="wrap">
-    <div class="rchips" id="recChips" role="group" aria-label="Reciter"></div>
+    <div class="rchips" id="recChips" data-recchips role="group" aria-label="Reciter"></div>
     <div class="prog" aria-hidden="true"><i id="prog"></i></div>
     <div class="prow">
       <div class="pinfo"><b id="pnow">Ready</b><span id="pdet">Press play to begin</span><span id="ptime"></span></div>
       <button class="pb" id="bPrev" aria-label="Previous verse"><svg class="ico" viewBox="0 0 24 24"><path d="M19 20L9 12l10-8z"/><path d="M5 19V5"/></svg></button>
       <button class="pb big" id="bPlay" aria-label="Play"><svg class="ico" viewBox="0 0 24 24" id="playIco"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg></button>
       <button class="pb" id="bNext" aria-label="Next verse"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4l10 8-10 8z"/><path d="M19 5v14"/></svg></button>
-      <button class="pb" id="bSet" aria-label="Listening settings" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+      <button class="pb" id="bSet" aria-label="Listening options" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
     </div>
     <div class="panel" id="panel">
-      <label class="wide">Reciter<select data-cfg="reciter"></select></label>
       <label class="wide">What to play<select data-cfg="mode">
         <option value="ar">Recitation only</option>
         <option value="ar-en">Recitation, then translation</option>
@@ -351,6 +479,21 @@ body.hide .v .arT{cursor:pointer}
     </div>
   </div>
 </section>
+<section class="rmini" id="rmini" hidden aria-label="Quran Radio now playing">
+  <div class="wrap">
+    <button class="rmtxt" id="rmOpen" type="button"><b id="rmNow">Quran Radio</b><span id="rmDet">Tap to open</span></button>
+    <button class="pb big" id="rmPlay" type="button" aria-label="Pause"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4v16M17 4v16" stroke-width="3.2"/></svg></button>
+  </div>
+</section>
+<nav class="bnav" aria-label="Sections">
+  <div class="wrap">
+    <button type="button" data-view="home" aria-current="page"><svg class="ico" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>Focus</button>
+    <button type="button" data-view="saved"><svg class="ico" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Saved</button>
+    <button type="button" data-view="radio"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3a9 9 0 019 9"/></svg>Radio</button>
+    <button type="button" data-view="downloads"><svg class="ico" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>Downloads</button>
+    <button type="button" data-view="settings"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Settings</button>
+  </div>
+</nav>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -398,8 +541,9 @@ const cfg=Object.assign({},DEF,store.get('cfg',{}));
 if(cfg.v!==2){cfg.end=cfg.rounds===0?'loop':cfg.rounds>1?'times':'stop';if(cfg.rounds<2)cfg.rounds=2;cfg.reps=1;cfg.v=2;try{localStorage.setItem('qiyam.cfg',JSON.stringify(cfg))}catch(e){}}
 const save=()=>store.set('cfg',cfg);
 let mem=store.get('mem',{});
-let sets=store.get('sets',[]);
-let focus=[],focusQ='',meta={},view='focus';
+let sets=store.get('sets',[]),groups=store.get('groups',['My focus sets']);
+sets.forEach(x=>{if(!x.g)x.g=groups[0]||'My focus sets'});
+let focus=[],focusQ='',meta={},view='home';
 
 /* ---------- toast ---------- */
 let tt=0;
@@ -562,12 +706,29 @@ function applyFocus(q,quiet){
   try{history.replaceState(null,'','#f='+encodeURIComponent(focusQ))}catch(e){}
   steps=[];idx=0;round=0;status();
   render();
-  if(!quiet)setTimeout(()=>$('.bar').scrollIntoView({behavior:'smooth',block:'start'}),50);
+  closeSheets();if(view!=='home')setView('home');
+  if(!quiet)setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),50);
   return true;
 }
+function setRefs(q){try{return parseFocus(q).refs}catch(e){return []}}
+function setProgress(q){const r=setRefs(q);const d=r.filter(([a,b])=>mem[a+':'+b]).length;return {n:r.length,d}}
 function renderChips(){
-  $('#chips').innerHTML=sets.map((x,i)=>`<span class="chip"><button class="btn ghost" style="min-height:36px;padding:0;border:0" data-q="${esc(x.q)}">${esc(x.name)}</button><button class="x" data-del="${i}" aria-label="Delete ${esc(x.name)}">×</button></span>`).join('')+
-   PRESETS.map(([n,q,e])=>`<button class="chip preset" data-q="${esc(q)}"${e?` data-endmode="${e}"`:''}>${esc(n)}</button>`).join('');
+  const quick=sets.slice(0,8).map((x,i)=>`<button class="chip" data-q="${esc(x.q)}">${esc(x.name)}</button>`).join('');
+  const pres=PRESETS.map(([n,q,e])=>`<button class="chip preset" data-q="${esc(q)}"${e?` data-endmode="${e}"`:''}>${esc(n)}</button>`).join('');
+  $('#chips').innerHTML=quick+pres;
+  $('#sheetChips').innerHTML=pres;
+  $('#suggest').innerHTML=PRESETS.map(([n,q,e])=>`<div class="setrow"><div class="si"><b>${esc(n)}</b><span>${e==='onward'?'Al-Fatihah through to An-Nas, recited onward':esc(describe(setRefs(q)))}</span></div><button class="rb pri" data-play="${esc(q)}"${e?` data-endmode="${e}"`:''}>Play</button><button class="rb" data-q="${esc(q)}"${e?` data-endmode="${e}"`:''}>Open</button></div>`).join('');
+  renderSaved();
+}
+function renderSaved(){
+  const gs=groups.slice();sets.forEach(x=>{if(!gs.includes(x.g))gs.push(x.g)});
+  $('#groups').innerHTML=gs.map((g,gi)=>{
+    const items=sets.map((x,i)=>({x,i})).filter(o=>o.x.g===g);
+    return `<div class="card grp"><div class="gh"><h3>${esc(g)}</h3><small>${items.length} set${items.length===1?'':'s'}</small><button class="gmenu" data-gmenu="${gi}" aria-label="Options for ${esc(g)}">⋯</button></div>
+      <div class="rowmore" id="gm${gi}"><input type="text" value="${esc(g)}" aria-label="Rename group" data-grename="${gi}" style="flex:1;min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:15px"><button class="rb" data-gsave="${gi}">Rename</button><button class="rb" data-gdel="${gi}">Delete group</button></div>
+      ${items.length?items.map(({x,i})=>{const pr=setProgress(x.q);return `<div class="setrow"><div class="si"><b>${esc(x.name)}</b><span>${describe(setRefs(x.q))===x.name?'':esc(describe(setRefs(x.q)))+' · '}${pr.n} verse${pr.n===1?'':'s'} · ${pr.d} memorised</span><div class="mini"><i style="width:${pr.n?pr.d/pr.n*100:0}%"></i></div></div><button class="rb pri" data-play="${esc(x.q)}">Play</button><button class="rb" data-q="${esc(x.q)}">Open</button><button class="gmenu" data-smenu="${i}" aria-label="More for ${esc(x.name)}">⋯</button></div>
+        <div class="rowmore" id="sm${i}"><select data-move="${i}" aria-label="Move to group">${gs.map(o=>`<option${o===g?' selected':''}>${esc(o)}</option>`).join('')}</select><button class="rb" data-sdel="${i}">Delete</button></div>`}).join(''):'<p class="empty">Nothing here yet. Save a focus from the Focus page and choose this group.</p>'}</div>`}).join('');
+  groups=gs;store.set('groups',groups);
 }
 
 /* ---------- player ---------- */
@@ -588,7 +749,6 @@ function buildSteps(){
 const curVerse=()=>steps[idx]?steps[idx].i:0;
 const urlFor=st=>{const [s,a]=focus[st.i];if(st.t!=='en'&&REC().timed)return REC().surah+p3(s)+'.mp3';if(st.t==='bism')return AUDIO+cfg.reciter+'/001001.mp3';return st.t==='en'?NARR+'en/'+p3(s)+p3(a)+'.mp3':AUDIO+cfg.reciter+'/'+p3(s)+p3(a)+'.mp3'};
 function status(){
-  if(view==='radio'){rStatus();return}
   const st=steps[idx];
   if(!st||!focus.length){$('#pnow').textContent=focus.length?describe(focus):'Ready';$('#pdet').textContent=playing?'':planText();$('#prog').style.width='0';$('#ptime').textContent='';return}
   const [s,a]=focus[st.i],rd=cfg.end==='times'?`time ${round+1} of ${cfg.rounds}`:cfg.end==='loop'?`time ${round+1} · until you stop`:cfg.end==='onward'?'reciting onward':'once through';
@@ -609,7 +769,7 @@ function mark(i,scroll=true){
   const c=document.getElementById('v'+i);if(!c)return;c.classList.add('now');
   if(scroll&&cfg.follow){const r=c.getBoundingClientRect();if(r.top<70||r.bottom>innerHeight-150)c.scrollIntoView({behavior:'smooth',block:'center'})}
 }
-function setPlayIcon(){if(view==='radio')return;$('#bPlay').innerHTML=playing?ICON.pause:ICON.play;$('#bPlay').setAttribute('aria-label',playing?'Pause':'Play');
+function setPlayIcon(){heroIcon();syncBars();$('#bPlay').innerHTML=playing?ICON.pause:ICON.play;$('#bPlay').setAttribute('aria-label',playing?'Pause':'Play');
   document.querySelectorAll('.vplay').forEach(b=>b.innerHTML=ICON.play);
   if(playing){const b=document.querySelector(`#v${curVerse()} .vplay`);if(b)b.innerHTML=ICON.pause}
   if('mediaSession' in navigator)navigator.mediaSession.playbackState=playing?'playing':'paused'}
@@ -653,11 +813,10 @@ au.addEventListener('error',()=>{
   if(st&&st.t==='en'){const [s,a]=focus[st.i];speak(meta[s].en[a-1],'en',()=>advance(tok),()=>tok===ptok&&playing);return}
   if(st&&st.t==='tf'){st.rec=0;status();speakTafsir(st,tok);return}
   toast('This audio could not be loaded. Moving on.');advance(tok)});
-au.addEventListener('timeupdate',()=>{const st=steps[idx];if(view==='radio'||!playing||!st||st.t!=='tf'||!au.duration)return;
+au.addEventListener('timeupdate',()=>{const st=steps[idx];if(!playing||!st||st.t!=='tf'||!au.duration)return;
   $('#prog').style.width=(au.currentTime/au.duration*100)+'%';$('#ptime').textContent=fmt(au.currentTime)+' / '+fmt(au.duration)});
 const fmt=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0');
 $('.prog').addEventListener('click',e=>{
-  if(view==='radio'){if(!ra.duration)return;const r=e.currentTarget.getBoundingClientRect();ra.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*ra.duration;return}
   const st=steps[idx];if(!st||st.t!=='tf'||st.rec!==1||!au.duration)return;
   const r=e.currentTarget.getBoundingClientRect();au.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*au.duration});
 function advance(tok){
@@ -763,12 +922,12 @@ setMediaFor('focus');
 function applyLook(){
   const r=document.documentElement;
   if(cfg.theme==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',cfg.theme);
-  $('#themeBtn').textContent='Theme: '+cfg.theme;
+  document.querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.th===cfg.theme));$('#sEn').setAttribute('aria-pressed',cfg.showEn);$('#sEn').textContent=cfg.showEn?'On':'Off';
   r.style.setProperty('--ar',cfg.ar+'px');
   document.body.classList.toggle('noEn',!cfg.showEn);document.body.classList.toggle('hide',cfg.hide);
   $('#tEn').setAttribute('aria-pressed',cfg.showEn);$('#tHide').setAttribute('aria-pressed',cfg.hide);
 }
-document.querySelector('[data-cfg=reciter]').innerHTML=RECITERS.map(r=>`<option value="${r.id}">${esc(r.n)}</option>`).join('');
+{const rs0=document.querySelector('[data-cfg=reciter]');if(rs0)rs0.innerHTML=RECITERS.map(r=>`<option value="${r.id}">${esc(r.n)}</option>`).join('')}
 $('#tafSel').innerHTML=TAFS.map(t=>`<option value="${t.id}">Tafsir: ${esc(t.n)}</option>`).join('');
 document.querySelectorAll('[data-cfg]').forEach(el=>{
   const k=el.dataset.cfg;
@@ -783,6 +942,7 @@ function syncPlan(){
   document.querySelectorAll('[data-end]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.end===cfg.end));
   $('#repBox').hidden=cfg.reps<=1;$('#roundBox').hidden=cfg.end!=='times';$('#onwardHint').hidden=cfg.end!=='onward';
   $('#repIn').value=Math.max(2,cfg.reps);$('#roundIn').value=cfg.rounds;
+  $('#planTxt').textContent=planText().replace(' · press play','');
   if(!playing)status();
 }
 const clampN=v=>Math.max(2,Math.min(100,Math.round(+v)||2));
@@ -798,10 +958,15 @@ $('#tEn').onclick=()=>{cfg.showEn=!cfg.showEn;save();applyLook()};
 $('#tHide').onclick=()=>{cfg.hide=!cfg.hide;save();applyLook();document.querySelectorAll('.v.reveal').forEach(c=>c.classList.remove('reveal'));if(cfg.hide)toast('Arabic hidden after the first word. Tap a verse to check yourself.')};
 $('#aMinus').onclick=()=>{cfg.ar=Math.max(22,cfg.ar-2);save();applyLook()};
 $('#aPlus').onclick=()=>{cfg.ar=Math.min(60,cfg.ar+2);save();applyLook()};
-$('#themeBtn').onclick=()=>{cfg.theme={auto:'light',light:'dark',dark:'auto'}[cfg.theme];save();applyLook()};
-$('#bPlay').onclick=()=>view==='radio'?(ra.paused?rPlay():rPause()):(playing?pause():play());
-$('#bPrev').onclick=()=>view==='radio'?rStep(-1):jump(-1);$('#bNext').onclick=()=>view==='radio'?rStep(1):jump(1);
-$('#bSet').onclick=()=>{const p=$('#panel');p.classList.toggle('on');$('#bSet').setAttribute('aria-expanded',p.classList.contains('on'))};
+document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{cfg.theme=b.dataset.th;save();applyLook()});
+$('#sMinus').onclick=()=>$('#aMinus').click();$('#sPlus').onclick=()=>$('#aPlus').click();$('#sEn').onclick=()=>$('#tEn').click();
+$('#planChip').onclick=()=>{setView('home');$('#panel').classList.add('on');$('#bSet').setAttribute('aria-expanded','true');syncBars()};
+function play0(){if(playing)return;play()}
+$('#heroPlay').onclick=()=>playing?pause():play();
+function heroIcon(){const b=$('#heroPlay');if(!b)return;b.innerHTML=(playing?ICON.pause:ICON.play)+`<span>${playing?'Pause':'Play'}</span>`}
+$('#bPlay').onclick=()=>playing?pause():play();
+$('#bPrev').onclick=()=>jump(-1);$('#bNext').onclick=()=>jump(1);
+$('#bSet').onclick=()=>{const p=$('#panel');p.classList.toggle('on');$('#bSet').setAttribute('aria-expanded',p.classList.contains('on'));syncBars()};
 
 $('#list').addEventListener('click',e=>{
   const card=e.target.closest('.v');if(!card)return;const i=+card.dataset.i,[s,a]=focus[i],k=s+':'+a;
@@ -827,26 +992,52 @@ ps.onchange=syncPick;
 const pickQ=()=>{const s=+ps.value,c=S[s-1].c;let f=Math.max(1,Math.min(c,+$('#pf').value||1)),t=Math.max(f,Math.min(c,+$('#pt').value||c));return f===1&&t===c?String(s):`${s}:${f}${t>f?'-'+t:''}`};
 $('#pset').onclick=()=>applyFocus(pickQ());
 $('#padd').onclick=()=>applyFocus(focusQ?focusQ+', '+pickQ():pickQ());
-$('#chips').addEventListener('click',e=>{
-  const d=e.target.closest('[data-del]');if(d){sets.splice(+d.dataset.del,1);store.set('sets',sets);renderChips();return}
-  const q=e.target.closest('[data-q]');if(!q)return;
+function pickFromChip(q,play){
   if(q.dataset.endmode){cfg.end=q.dataset.endmode;cfg.reps=1;cfg.chain=false;save();syncPlan();toast('Recitation will continue surah after surah until you stop it.')}
-  applyFocus(q.dataset.q);
-});
-$('#saveBtn').onclick=()=>{const f=$('#saveform');f.classList.toggle('on');if(f.classList.contains('on')){$('#savename').value=describe(focus);$('#savename').focus();$('.focus').scrollIntoView({behavior:'smooth'})}};
-$('#saveform').onsubmit=e=>{e.preventDefault();const n=$('#savename').value.trim();if(!n||!focusQ)return;sets=sets.filter(x=>x.name!==n);sets.unshift({name:n,q:focusQ});store.set('sets',sets);renderChips();$('#saveform').classList.remove('on');toast('Saved. It is now in your list above.')};
+  if(applyFocus(q.dataset.q||q.dataset.play)&&play)setTimeout(()=>play0(),300);
+}
+['#chips','#sheetChips','#suggest','#groups'].forEach(sel=>$(sel).addEventListener('click',e=>{
+  const pl=e.target.closest('[data-play]');if(pl){pickFromChip(pl,true);return}
+  const q=e.target.closest('[data-q]');if(q){pickFromChip(q,false);return}
+  const gm=e.target.closest('[data-gmenu]');if(gm){$('#gm'+gm.dataset.gmenu).classList.toggle('on');return}
+  const sm=e.target.closest('[data-smenu]');if(sm){$('#sm'+sm.dataset.smenu).classList.toggle('on');return}
+  const gs=e.target.closest('[data-gsave]');if(gs){const i=+gs.dataset.gsave,old=groups[i],nv=document.querySelector(`[data-grename="${i}"]`).value.trim();if(!nv||nv===old)return;
+    if(groups.includes(nv)){toast('A group with that name already exists.');return}groups[i]=nv;sets.forEach(x=>{if(x.g===old)x.g=nv});store.set('sets',sets);store.set('groups',groups);renderChips();return}
+  const gd=e.target.closest('[data-gdel]');if(gd){const i=+gd.dataset.gdel,g=groups[i];
+    if(!gd.dataset.sure&&sets.some(x=>x.g===g)){gd.dataset.sure='1';gd.textContent='Tap again: delete group and its sets';return}
+    sets=sets.filter(x=>x.g!==g);groups.splice(i,1);if(!groups.length)groups=['My focus sets'];store.set('sets',sets);store.set('groups',groups);renderChips();return}
+  const sd=e.target.closest('[data-sdel]');if(sd){if(!sd.dataset.sure){sd.dataset.sure='1';sd.textContent='Tap again to delete';return}sets.splice(+sd.dataset.sdel,1);store.set('sets',sets);renderChips();return}
+}));
+$('#groups').addEventListener('change',e=>{const m=e.target.closest('[data-move]');if(!m)return;sets[+m.dataset.move].g=m.value;store.set('sets',sets);renderChips();toast('Moved to '+m.value+'.')});
+$('#newgForm').onsubmit=e=>{e.preventDefault();const n=$('#newgName').value.trim();if(!n)return;if(!groups.includes(n))groups.push(n);store.set('groups',groups);$('#newgName').value='';renderChips();toast('Group added.')};
+function openSheet(id){closeSheets();$(id).classList.add('on');document.body.style.overflow='hidden'}
+function closeSheets(){document.querySelectorAll('.sheet.on').forEach(x=>x.classList.remove('on'));document.body.style.overflow=''}
+document.querySelectorAll('.sheet').forEach(sh=>sh.addEventListener('click',e=>{if(e.target===sh||e.target.closest('[data-close]'))closeSheets()}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheets()});
+$('#chgBtn').onclick=()=>{openSheet('#pickSheet');setTimeout(()=>$('#q').focus(),50)};
+$('#saveBtn').onclick=()=>{
+  if(!focusQ){toast('Choose some verses first.');return}
+  $('#savename').value=describe(focus);
+  $('#saveGroup').innerHTML=groups.map(g=>`<option>${esc(g)}</option>`).join('')+'<option value="__new">New group…</option>';
+  $('#saveNewG').hidden=true;openSheet('#saveSheet');
+};
+$('#saveGroup').onchange=e=>{$('#saveNewG').hidden=e.target.value!=='__new';if(e.target.value==='__new')$('#saveNewG').focus()};
+$('#saveform').onsubmit=e=>{e.preventDefault();const n=$('#savename').value.trim();if(!n||!focusQ)return;
+  let g=$('#saveGroup').value;if(g==='__new'){g=$('#saveNewG').value.trim();if(!g){$('#saveNewG').focus();return}if(!groups.includes(g))groups.push(g);store.set('groups',groups)}
+  sets=sets.filter(x=>!(x.name===n&&x.g===g));sets.unshift({name:n,q:focusQ,g,t:Date.now()});store.set('sets',sets);renderChips();closeSheets();toast(`Saved in “${g}”. Find it under Saved.`)};
 
 /* ---------- reciter chips (shared) ---------- */
 function renderRecChips(){
-  $('#recChips').innerHTML='<span class="lab">Reciter</span>'+RECITERS.map(r=>`<button type="button" data-rc="${r.id}" aria-pressed="${r.id===cfg.reciter}">${esc(r.sh)}</button>`).join('');
+  const h='<span class="lab">Reciter</span>'+RECITERS.map(r=>`<button type="button" data-rc="${r.id}" aria-pressed="${r.id===cfg.reciter}">${esc(r.sh)}</button>`).join('');
+  document.querySelectorAll('[data-recchips]').forEach(c=>c.innerHTML=h);
   const sel=document.querySelector('[data-cfg=reciter]');if(sel)sel.value=cfg.reciter;
 }
-$('#recChips').addEventListener('click',e=>{const b=e.target.closest('[data-rc]');if(!b||b.dataset.rc===cfg.reciter)return;setReciter(b.dataset.rc)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rc]');if(!b||b.dataset.rc===cfg.reciter)return;setReciter(b.dataset.rc)});
 function setReciter(id){
-  const before=view==='radio'?rVerseNow():null;
+  const before=ra.getAttribute('src')?rVerseNow():null;
   cfg.reciter=id;save();renderRecChips();syncOffline();warnedTiming=false;
-  if(view==='radio')rSwitchReciter(before);
-  else if(playing){const st=steps[idx];if(st&&st.t!=='en'&&st.t!=='tf')runStep()}
+  if(ra.getAttribute('src'))rSwitchReciter(before);
+  if(playing){const st=steps[idx];if(st&&st.t!=='en'&&st.t!=='tf')runStep()}
   status();
 }
 
@@ -863,17 +1054,16 @@ function rShow(){
   rStatus();
 }
 function rStatus(){
-  if(view!=='radio')return;
-  $('#pnow').textContent=`${S[rs-1].n} · Quran Radio`;
-  const mode={on:'playing on',surah:'repeating this surah',all:'repeating the whole Quran',stop:'stops after this surah'}[cfg.rrep];
-  $('#pdet').textContent=`${REC().n} · ${mode}`;
+  const mode={on:'plays on',surah:'repeats this surah',all:'repeats the whole Quran',stop:'stops after this surah'}[cfg.rrep];
+  $('#rmNow').textContent=`${S[rs-1].n} · Quran Radio`;$('#rmDet').textContent=`${REC().sh} · ${mode}`;
+  $('#discNo').textContent=rs;
 }
 async function rLoadTiming(){
   rtm=null;$('#rVerse').hidden=true;
   try{const [t,m]=await Promise.all([loadTiming(REC().t,rs),loadSurah(rs)]);rtm=t;rMeta=m}catch(e){}
 }
 function rLoad(s,auto,at){
-  rs=s;store.set('rs',s);rFollow=0;$('#prog').style.width='0';$('#ptime').textContent='';ra.src=rUrl(s);ra.playbackRate=cfg.speed;rShow();rLoadTiming();
+  rs=s;store.set('rs',s);rFollow=0;$('#rSeek').value=0;$('#rCur').textContent='0:00';$('#rDur').textContent='0:00';ra.src=rUrl(s);ra.playbackRate=cfg.speed;rShow();rLoadTiming();
   if(at)ra.addEventListener('loadedmetadata',()=>{ra.currentTime=at},{once:true});
   if(auto)ra.play().catch(()=>toast('Tap play to start.'));
   try{navigator.mediaSession.metadata=new MediaMetadata({title:`${S[s-1].n}`,artist:REC().n,album:'Qiyam — Quran Radio'})}catch(e){}
@@ -899,13 +1089,27 @@ ra.addEventListener('ended',()=>{
   if(n>114){if(m==='all')n=1;else{setPlayIconR();toast('You have completed the Quran. Sadaqallahul-Azeem.');return}}
   rLoad(n,true);
 });
-ra.addEventListener('error',()=>{if(ra.getAttribute('src'))toast(navigator.onLine?'This surah could not be loaded. Try again shortly.':'You are offline and this surah is not downloaded. See Offline at the top.')});
-function setPlayIconR(){if(view!=='radio')return;$('#bPlay').innerHTML=ra.paused?ICON.play:ICON.pause;$('#bPlay').setAttribute('aria-label',ra.paused?'Play':'Pause');
-  if('mediaSession' in navigator)navigator.mediaSession.playbackState=ra.paused?'paused':'playing'}
-['play','pause','playing'].forEach(ev=>ra.addEventListener(ev,setPlayIconR));
+ra.addEventListener('error',()=>{if(ra.getAttribute('src'))toast(navigator.onLine?'This surah could not be loaded. Try again shortly.':'You are offline and this surah is not downloaded — see the Downloads tab.')});
+function setPlayIconR(){
+  const p=ra.paused;
+  $('#rPlayBtn').innerHTML=p?ICON.play:ICON.pause;$('#rPlayBtn').setAttribute('aria-label',p?'Play':'Pause');
+  $('#rmPlay').innerHTML=p?ICON.play:ICON.pause;$('#rmPlay').setAttribute('aria-label',p?'Play':'Pause');
+  $('#disc').classList.toggle('spin',!p);
+  if('mediaSession' in navigator&&!playing)navigator.mediaSession.playbackState=p?'paused':'playing';
+  syncBars();
+}
+['play','pause','playing','ended'].forEach(ev=>ra.addEventListener(ev,setPlayIconR));
+let seeking=false;
+$('#rSeek').addEventListener('input',()=>{seeking=true;if(ra.duration)$('#rCur').textContent=fmt($('#rSeek').value/1000*ra.duration)});
+$('#rSeek').addEventListener('change',()=>{if(ra.duration)ra.currentTime=$('#rSeek').value/1000*ra.duration;seeking=false});
+$('#rPlayBtn').onclick=()=>ra.paused?rPlay():rPause();
+$('#rmPlay').onclick=()=>ra.paused?rPlay():rPause();
+$('#rPrev').onclick=()=>rStep(-1);$('#rNext').onclick=()=>rStep(1);
+$('#rmOpen').onclick=()=>setView('radio');
 ra.addEventListener('timeupdate',()=>{
-  if(view!=='radio'||!ra.duration)return;
-  $('#prog').style.width=(ra.currentTime/ra.duration*100)+'%';$('#ptime').textContent=fmt(ra.currentTime)+' / '+fmt(ra.duration);
+  if(!ra.duration)return;
+  if(!seeking){$('#rSeek').value=Math.round(ra.currentTime/ra.duration*1000);$('#rCur').textContent=fmt(ra.currentTime)}
+  $('#rDur').textContent=fmt(ra.duration);
   const v=rVerseNow();
   if(v&&rMeta&&v.v!==rFollow){rFollow=v.v;$('#rVerse').hidden=false;$('#rVn').textContent=`Verse ${v.s}:${v.v}`;
     $('#rVa').textContent=stripBism(v.s,v.v,rMeta.ar[v.v-1]);$('#rVe').textContent=cfg.showEn?rMeta.en[v.v-1]:''}
@@ -915,20 +1119,32 @@ function renderRList(f=''){
   $('#rList').innerHTML=S.map((x,i)=>({x,i})).filter(({x,i})=>!q||String(i+1)===q||norm(x.n).includes(nq)||x.n.toLowerCase().includes(q))
     .map(({x,i})=>`<button type="button" data-rs="${i+1}" aria-current="${i+1===rs}"><span class="no">${i+1}</span><span class="nm">${esc(x.n)}<small>${x.c} verses</small></span></button>`).join('')||'<p class="hint">No surah matches that.</p>';
 }
-$('#rList').addEventListener('click',e=>{const b=e.target.closest('[data-rs]');if(!b)return;if(playing)pause();setMediaFor('radio');rLoad(+b.dataset.rs,true);window.scrollTo({top:0,behavior:'smooth'})});
+$('#rList').addEventListener('click',e=>{const b=e.target.closest('[data-rs]');if(!b)return;if(playing)pause();setMediaFor('radio');unlock();rLoad(+b.dataset.rs,true);window.scrollTo({top:0,behavior:'smooth'})});
 $('#rFind').addEventListener('input',e=>renderRList(e.target.value));
 document.querySelectorAll('[data-rrep]').forEach(b=>b.onclick=()=>{cfg.rrep=b.dataset.rrep;save();rShow()});
+const VIEWS={home:['#viewHome','Focus'],saved:['#viewSaved','Saved'],radio:['#viewRadio','Quran Radio'],downloads:['#viewDownloads','Downloads'],settings:['#viewSettings','Settings']};
 function setView(v){
-  if(v!==view){if(v==='focus')ra.pause();else if(playing)pause()}
+  if(!VIEWS[v])v='home';
   view=v;
-  $('#tabFocus').setAttribute('aria-selected',v==='focus');$('#tabRadio').setAttribute('aria-selected',v==='radio');
-  $('#focusView').hidden=v!=='focus';$('#radioView').hidden=v!=='radio';
-  $('#bSet').hidden=v==='radio';if(v==='radio'){$('#panel').classList.remove('on')}
+  Object.entries(VIEWS).forEach(([k,[sel]])=>$(sel).hidden=k!==v);
+  document.querySelectorAll('.bnav [data-view]').forEach(b=>{if(b.dataset.view===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  $('#pgTitle').textContent=VIEWS[v][1];
   store.set('view',v);
-  if(v==='radio'){rShow();setPlayIconR();if(ra.duration){$('#prog').style.width=(ra.currentTime/ra.duration*100)+'%';$('#ptime').textContent=fmt(ra.currentTime)+' / '+fmt(ra.duration)}else{$('#prog').style.width='0';$('#ptime').textContent=''}}
-  else{setPlayIcon();status()}
+  if(v==='radio')rShow();
+  if(v==='downloads'){syncOffline();showStorage()}
+  if(v==='saved')renderSaved();
+  if(v!=='home'){$('#panel').classList.remove('on');$('#bSet').setAttribute('aria-expanded','false')}
+  syncBars();window.scrollTo({top:0});
 }
-$('#tabFocus').onclick=()=>setView('focus');$('#tabRadio').onclick=()=>setView('radio');
+function syncBars(){
+  const pl=$('#player'),rm=$('#rmini');if(!pl||!rm)return;
+  pl.hidden=!(view==='home'||(playing&&view!=='radio'));
+  rm.hidden=!(view!=='radio'&&!ra.paused&&pl.hidden);
+  const h=(!pl.hidden?pl.offsetHeight:!rm.hidden?rm.offsetHeight:0)+64;
+  document.documentElement.style.setProperty('--pbh',h+'px');
+}
+document.querySelectorAll('.bnav [data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
+window.addEventListener('resize',syncBars);
 
 /* ---------- offline ---------- */
 const AUDC='qiyam-audio-v1';
@@ -980,7 +1196,6 @@ function syncOffline(){
   $('#selH').textContent='This selection — '+describe(focus)+` (${focus.length} verses)`;
   $('#dlTfL').textContent='Tafsir — '+TAF(cfg.tafsir).n+' (text, and narration where recorded)';
 }
-$('#offBtn').onclick=()=>{const o=$('#offline');o.hidden=!o.hidden;$('#offBtn').setAttribute('aria-expanded',!o.hidden);if(!o.hidden){syncOffline();showStorage();o.scrollIntoView({behavior:'smooth',block:'start'})}};
 $('#dlSel').onclick=async()=>{
   const urls=[],refs=focus.slice(),bism=new Set();
   if($('#dlRec').checked){refs.forEach(([s,a])=>{urls.push(recUrl(s,a));if(a===1&&s!==1&&s!==9&&!REC().timed)bism.add(recUrl(1,1))});urls.push(...bism);
@@ -1012,7 +1227,7 @@ if(!applyFocus(start,true))applyFocus('1',true);
 if(synth&&synth.onvoiceschanged!==undefined)synth.onvoiceschanged=()=>{};
 if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))navigator.serviceWorker.register('sw.js').catch(()=>{});
 setTimeout(prepText,2500);
-if(store.get('view','focus')==='radio')setView('radio');
+setView('home'); // the app always opens on the Focus home page
 window.Qiyam={parseFocus,buildSteps:()=>buildSteps(),get focus(){return focus},cfg,au};
 }
 </script>
