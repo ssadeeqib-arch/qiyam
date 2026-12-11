@@ -24,8 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: ["surah 0 8", "surah 1 8", "surah 2 8", "surah 3 8", "surah 4 8", "surah 5 8", "surah 6 8", "surah 7 8",
-              "verse 0 4", "verse 1 4", "verse 2 4", "verse 3 4", "cors"]
+        job: ["gaps 0 6", "gaps 1 6", "gaps 2 6", "gaps 3 6", "gaps 4 6", "gaps 5 6"]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -61,8 +60,18 @@ jobs:
           path: checks/audio
       - name: Summarise and commit
         run: |
+          git config user.name "Qiyam checker"
+          git config user.email "qiyam-checker@users.noreply.github.com"
           python3 - <<'EOF'
           import json, glob
+          g = {}
+          for f in glob.glob("checks/audio/gaps-*.json"): g.update(json.load(open(f)))
+          if g:
+              json.dump(g, open("checks/audio/asim-gaps.json", "w"), indent=0)
+              rows = [(s, r) for s, rs in g.items() for r in rs]
+              quiet = [x for x in rows if x[1][2] <= x[1][3] - 10]
+              print("GAPS total", len(rows), "quiet (skippable)", len(quiet), "loud", len(rows) - len(quiet))
+              raise SystemExit(0)
           surah = [r for f in glob.glob("checks/audio/surah-*.json") for r in json.load(open(f))]
           verse = [json.load(open(f)) for f in glob.glob("checks/audio/verse-*.json")]
           bad = [r for r in surah if "error" in r or r.get("decode_errors") or (r.get("past_end") or 0) > 1.5]
@@ -74,8 +83,6 @@ jobs:
           print("SUMMARY surah files", len(surah), "problems", len(bad), "| verse files", summary["verse_files"], "problems", len(summary["verse_problems"]), "| surahs with long pauses", len(long_pauses))
           for r in bad[:40]: print("BAD", json.dumps(r)[:400])
           EOF
-          git config user.name "Qiyam checker"
-          git config user.email "qiyam-checker@users.noreply.github.com"
           git add --sparse checks
           git commit -q -m "Audio check report" || exit 0
           for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin main && break; sleep 10; done

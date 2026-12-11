@@ -83,6 +83,32 @@ def verse(k, n, out):
     print(f"verse shard {k}: {len(items)} files, {len(res)} problems", flush=True)
     json.dump({"checked": len(items), "problems": res}, open(os.path.join(out, f"verse-{k}.json"), "w"))
 
+def vol(path, a, d):
+    out = subprocess.run(["ffmpeg", "-ss", f"{a:.2f}", "-t", f"{max(0.3, d):.2f}", "-i", path, "-af", "volumedetect", "-f", "null", "-"],
+                         capture_output=True, text=True).stderr
+    m = re.search(r"mean_volume: (-?[\d.]+) dB", out)
+    return float(m.group(1)) if m else -91.0
+
+def gaps(k, n, out):
+    """Loudness of every break of 2.5 s or more between Sheikh Asim's verses, compared with his recitation."""
+    res = {}
+    for s in sorted(range(1, 115), key=lambda s: -COUNTS[s - 1])[k::n]:
+        t = json.load(open(f"data/timing/asim-luhaidan/{s:03d}.json"))
+        seq = ([t["b"]] if t.get("b") else []) + t["v"]
+        cand = [(i, seq[i - 1][1], seq[i][0] - seq[i - 1][1]) for i in range(1, len(seq)) if seq[i][0] - seq[i - 1][1] >= 2.5]
+        if not cand: continue
+        with tempfile.TemporaryDirectory() as tmp:
+            p = os.path.join(tmp, "a.mp3"); r = fetch(f"{SURAH['asim-luhaidan']}{s:03d}.mp3", p)
+            if "error" in r: print("FAILED", s, r); continue
+            rows = []
+            for i, a, d in cand:
+                pv = seq[i - 1]; speech = vol(p, max(pv[0], pv[1] - 6), min(6, pv[1] - pv[0]))
+                g = vol(p, a + 0.3, d - 0.6)
+                rows.append([round(a, 2), round(d, 2), round(g, 1), round(speech, 1)])
+            res[s] = rows
+        print("GAPS", s, rows, flush=True)
+    json.dump(res, open(os.path.join(out, f"gaps-{k}.json"), "w"))
+
 def cors(out):
     rep = {}
     for name, url in [("mp3quran", SURAH["asim-luhaidan"] + "001.mp3"), ("everyayah", VERSE["alafasy"] + "001001.mp3")]:
@@ -99,3 +125,4 @@ if __name__ == "__main__":
     if mode == "surah": surah(int(sys.argv[2]), int(sys.argv[3]), out)
     elif mode == "verse": verse(int(sys.argv[2]), int(sys.argv[3]), out)
     elif mode == "cors": cors(out)
+    elif mode == "gaps": gaps(int(sys.argv[2]), int(sys.argv[3]), out)
