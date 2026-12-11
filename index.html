@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b2447">
+<meta name="theme-color" content="#1c2aa8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self' blob: https://everyayah.com https://*.everyayah.com https://*.mp3quran.net; connect-src 'self' https://api.alquran.cloud https://cdn.jsdelivr.net https://everyayah.com https://*.everyayah.com https://*.mp3quran.net; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Qiyam — Quran Focus</title>
 <link rel="manifest" href="manifest.webmanifest?v=3">
@@ -36,7 +36,7 @@ button{cursor:pointer}
 </head>
 <body>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="st" width="64" height="64" patternUnits="userSpaceOnUse"><g fill="none" stroke="#8fd2ff" stroke-width=".8" opacity=".5"><rect x="16" y="16" width="32" height="32"/><rect x="16" y="16" width="32" height="32" transform="rotate(45 32 32)"/><circle cx="32" cy="32" r="7"/><path d="M0 0L10 10M64 0L54 10M0 64L10 54M64 64L54 54"/></g></pattern><radialGradient id="disc" cx="50%" cy="50%" r="50%"><stop offset=".3" stop-color="#1d4a8c"/><stop offset=".62" stop-color="#0d2a55"/><stop offset="1" stop-color="#081b38"/></radialGradient><linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bfe6ff" stop-opacity=".0"/><stop offset=".45" stop-color="#bfe6ff" stop-opacity=".28"/><stop offset=".55" stop-color="#bfe6ff" stop-opacity=".0"/></linearGradient></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="hzA" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#ffd9b0" stop-opacity=".35"/></linearGradient><linearGradient id="hzB" x1="0" x2="1"><stop offset="0" stop-color="#8ff3ff" stop-opacity="0"/><stop offset=".5" stop-color="#8ff3ff" stop-opacity=".55"/><stop offset="1" stop-color="#ffb0d4" stop-opacity="0"/></linearGradient><symbol id="hz" viewBox="0 0 400 120" preserveAspectRatio="none"><path d="M-10 132C130 64 270 46 410 34" fill="none" stroke="url(#hzB)" stroke-width="22" opacity=".35" vector-effect="non-scaling-stroke"/><path d="M-10 118C120 40 260 20 410 6" fill="none" stroke="url(#hzA)" stroke-width="1.6" vector-effect="non-scaling-stroke"/><path d="M-10 124C120 74 280 66 410 52" fill="none" stroke="url(#hzA)" stroke-width=".9" opacity=".55" vector-effect="non-scaling-stroke"/></symbol><pattern id="st" width="64" height="64" patternUnits="userSpaceOnUse"><g fill="none" stroke="#8fd2ff" stroke-width=".8" opacity=".5"><rect x="16" y="16" width="32" height="32"/><rect x="16" y="16" width="32" height="32" transform="rotate(45 32 32)"/><circle cx="32" cy="32" r="7"/><path d="M0 0L10 10M64 0L54 10M0 64L10 54M64 64L54 54"/></g></pattern><radialGradient id="disc" cx="50%" cy="50%" r="50%"><stop offset=".3" stop-color="#1d4a8c"/><stop offset=".62" stop-color="#0d2a55"/><stop offset="1" stop-color="#081b38"/></radialGradient><linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bfe6ff" stop-opacity=".0"/><stop offset=".45" stop-color="#bfe6ff" stop-opacity=".28"/><stop offset=".55" stop-color="#bfe6ff" stop-opacity=".0"/></linearGradient></defs></svg>
 
 <style>
 .top{position:sticky;top:0;z-index:15;background:var(--grad);color:#eef5ff;padding:calc(10px + env(safe-area-inset-top)) 0 10px;overflow:hidden;box-shadow:0 8px 24px -16px rgba(5,20,45,.6)}
@@ -58,7 +58,7 @@ h2.sec{margin:22px 0 10px;font:700 22px/1.25 Amiri,serif}
 .err{color:#b3261e;font-size:14px;margin:8px 0 0}
 </style>
 <header class="top">
-  <svg class="pat" aria-hidden="true"><rect width="100%" height="100%" fill="url(#st)"/></svg>
+  <svg class="pat" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><use href="#hz"/></svg>
   <div class="wrap">
     <div class="brand"><h1>Qiyam<span lang="ar">قيام</span></h1><span class="pg" id="pgTitle">Focus</span></div>
   </div>
@@ -121,7 +121,7 @@ body.hide .v .arT{cursor:pointer}
 </style>
 <main class="view wrap" id="viewHome" aria-label="Focus">
   <section class="card hero" aria-live="polite">
-    <svg class="pat" aria-hidden="true"><rect width="100%" height="100%" fill="url(#st)"/></svg>
+    <svg class="pat" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><use href="#hz"/></svg>
     <div class="lab">Your focus</div>
     <h2 id="ftitle">—</h2>
     <p id="fsub"></p>
@@ -234,7 +234,7 @@ body.hide .v .arT{cursor:pointer}
 </style>
 <section class="view radio" id="viewRadio" hidden aria-label="Quran Radio">
   <div class="cd">
-    <svg class="pat" aria-hidden="true"><rect width="100%" height="100%" fill="url(#st)"/></svg>
+    <svg class="pat" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><use href="#hz"/></svg>
     <div class="cdtop">
       <svg class="disc" id="disc" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="98" fill="url(#disc)"/><g fill="none" stroke="#8fd2ff" stroke-opacity=".18"><circle cx="100" cy="100" r="88"/><circle cx="100" cy="100" r="76"/><circle cx="100" cy="100" r="64"/><circle cx="100" cy="100" r="52"/></g><circle cx="100" cy="100" r="98" fill="url(#sheen)"/><circle cx="100" cy="100" r="34" fill="#eef5ff"/><circle cx="100" cy="100" r="34" fill="none" stroke="#8fd2ff" stroke-width="2"/><text id="discNo" x="100" y="108" text-anchor="middle" font-family="Manrope,system-ui" font-weight="700" font-size="22" fill="#0b2447">1</text><circle cx="100" cy="100" r="5" fill="#0b2447"/></svg>
       <div class="cdtxt"><div class="rar" id="rAr" lang="ar">سُورَةُ الفَاتِحَةِ</div><div class="ren" id="rEn">1. Al-Fatihah</div><div class="rmeta" id="rMeta">7 verses</div></div>
@@ -310,18 +310,22 @@ body.hide .v .arT{cursor:pointer}
   <div class="mpaper" id="mPaper">
     <div class="mrun" lang="ar" dir="rtl"><span id="mRunS"></span><span id="mRunJ"></span></div>
     <div class="msheet" id="mSheet">
-      <div class="mwrap" id="mWrap"><div class="mheads" id="mHeads"></div><img id="mImg" alt="" decoding="async" width="1000" height="1618"></div>
+      <div class="mtext" id="mText" lang="ar" dir="rtl"></div><div class="mwrap" id="mWrap"><div class="mheads" id="mHeads"></div><img id="mImg" alt="" decoding="async" width="1000" height="1618"></div>
       <p class="mmsg" id="mMsg" hidden>This page is not saved on your phone yet. Connect to the internet once, or save all pages from Downloads.</p>
     </div>
     <div class="mfoot"><span class="mno" lang="ar" id="mNo">١</span></div>
   </div>
   <div class="mbot mctl">
+  <div class="mview">
+    <div class="mseg" role="group" aria-label="How to show the page"><button type="button" data-mm="page" aria-pressed="true">Mushaf page</button><button type="button" data-mm="text" aria-pressed="false">Large text</button></div>
+    <button class="msz" id="mSmaller" type="button" aria-label="Smaller text"><small>A</small>−</button><button class="msz" id="mBigger" type="button" aria-label="Bigger text">A+</button>
+  </div>
   <div class="mnav">
     <button class="btn" id="mNext" type="button" aria-label="Next page"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Next</button>
     <button class="btn mpg" id="mGo" type="button">Page 1 of 604</button>
     <button class="btn" id="mPrev" type="button" aria-label="Previous page">Previous<svg class="ico" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
   </div>
-  <p class="hint mswipe">Swipe right for the next page, left for the previous one. Tap the page to hide these controls.</p>
+  <p class="hint mswipe">Pinch or double-tap the page to zoom. Swipe right for the next page. Tap the page to hide these controls.</p>
   <div class="mact">
     <button class="btn pri" id="mListen" type="button"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>Listen to this page</button>
     <button class="btn" id="mFocus" type="button">Focus on this page</button>
@@ -509,11 +513,11 @@ body.hide .v .arT{cursor:pointer}
 .mtit b{font:700 18px/1.3 Amiri,serif;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mtit span{font-size:13px;color:var(--mute);font-weight:600}
 .mmark{width:46px;height:46px;flex:none}
-.mmark[aria-pressed=true]{background:#b8893a;border-color:#b8893a;color:#fff}
+.mmark[aria-pressed=true]{background:var(--c-mushaf);border-color:var(--c-mushaf);color:#fff}
 .mmark[aria-pressed=true] .ico{fill:#fff}
-.mpaper{--paper:#fffdf7;--rule:#b8893a;--rule2:#1d4fa3;background:var(--paper);border-radius:6px;padding:10px 10px 8px;box-shadow:0 0 0 1px #e9dcc0,0 18px 40px -28px rgba(11,36,71,.55);touch-action:pan-y;user-select:none;-webkit-user-select:none}
-:root[data-theme=dark] .mpaper{--paper:#0e1a2e;--rule:#c9a35c;--rule2:#5cb4ff;box-shadow:0 0 0 1px #243a5c}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .mpaper{--paper:#0e1a2e;--rule:#c9a35c;--rule2:#5cb4ff;box-shadow:0 0 0 1px #243a5c}}
+.mpaper{--paper:#fbfcff;--rule:var(--c-mushaf);--rule2:var(--c-focus);background:var(--paper);border-radius:6px;padding:10px 10px 8px;box-shadow:0 0 0 1px var(--line),0 18px 40px -28px rgba(11,36,71,.55);touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none}
+:root[data-theme=dark] .mpaper{--paper:#0b1030;box-shadow:0 0 0 1px var(--line)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .mpaper{--paper:#0b1030;box-shadow:0 0 0 1px var(--line)}}
 .mrun{display:flex;justify-content:space-between;gap:10px;font:400 15px/1.6 Amiri,serif;color:var(--rule);padding:0 6px 4px;border-bottom:1px solid color-mix(in srgb,var(--rule) 45%,transparent);margin-bottom:6px;min-height:30px}
 .mrun span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .msheet{position:relative;border:1.5px solid var(--rule);outline:1px solid var(--rule2);outline-offset:-6px;padding:9px;background:var(--paper);overflow:hidden;display:flex;align-items:center;justify-content:center}
@@ -561,25 +565,42 @@ body.hide .v .arT{cursor:pointer}
 .mrow .pgn{flex:none;font-size:13px;font-weight:700;color:var(--deep);min-width:52px;text-align:right}
 .mrow.cur{background:var(--hl)}
 .mempty{color:var(--mute);padding:18px 4px}
+.mtext{display:none;width:100%;align-self:flex-start;padding:8px 16px 28px;font:400 var(--mf,32px)/2.15 'Amiri Quran',serif;direction:rtl;text-align:right;color:var(--ink)}
+.msheet.txt .mwrap{display:none}.msheet.txt .mtext{display:block}
+.msheet.txt{overflow-y:auto!important}
+.mtext .mv{border-radius:8px;transition:background .25s}
+.mtext .mv.now{background:color-mix(in srgb,var(--c-mushaf) 18%,transparent)}
+.mtext .num{font-size:.62em}
+.mthead{margin:10px 0 6px;padding:6px 12px;text-align:center;border-radius:16px;border:1.5px solid var(--c-mushaf);background:linear-gradient(90deg,color-mix(in srgb,var(--c-mushaf) 14%,transparent),color-mix(in srgb,var(--c-focus) 12%,transparent));font:400 .82em/1.9 'Amiri Quran',serif;color:var(--ink)}
+.mthead small{display:block;font:600 13px/1.4 Manrope,system-ui,sans-serif;color:var(--mute);direction:ltr}
+.mtbism{text-align:center;font-size:.9em;margin:2px 0 4px}
+.mtmsg{font:15px/1.5 Manrope,system-ui,sans-serif;color:var(--mute);text-align:center;padding:40px 10px;direction:ltr}
+.mview{display:flex;align-items:center;gap:8px;margin:2px 0 6px}
+.mview .mseg{display:flex;flex:1;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px}
+.mview .mseg button{flex:1;min-height:40px;border:0;border-radius:999px;background:none;font-weight:700;font-size:14px;color:var(--mute)}
+.mview .mseg button[aria-pressed=true]{background:var(--c-mushaf);color:#fff}
+.mview .msz{width:48px;min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:800;font-size:16px;color:var(--c-mushaf)}
+.mview .msz small{font-size:12px}
 /* full-screen reading: the page uses the whole screen; tap it for the controls */
 body.reading{overflow:hidden}
 body.reading .top{display:none}
 body.reading .bnav{transform:translateY(110%);transition:transform .22s}
 body.reading.ctl .bnav{transform:none}
 body.reading:not(.ctl) #player,body.reading:not(.ctl) #rmini{display:none}
-body.reading #viewMushaf{position:fixed;inset:0;z-index:18;max-width:none;margin:0;padding:0;background:var(--mbg,#fffdf7);display:flex;flex-direction:column}
-:root[data-theme=dark] body.reading #viewMushaf{--mbg:#0e1a2e}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body.reading #viewMushaf{--mbg:#0e1a2e}}
+body.reading #viewMushaf{position:fixed;inset:0;z-index:18;max-width:none;margin:0;padding:0;background:var(--mbg,#fbfcff);display:flex;flex-direction:column}
+:root[data-theme=dark] body.reading #viewMushaf{--mbg:#0b1030}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body.reading #viewMushaf{--mbg:#0b1030}}
 body.reading .mpaper{flex:1;min-height:0;display:flex;flex-direction:column;border-radius:0;box-shadow:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 body.reading .mrun{font-size:14px;line-height:1.5;min-height:0;margin:0;padding:4px 12px 3px}
-body.reading .msheet{flex:1;min-height:0;border:0;outline:0;padding:0 2px;container-type:size}
-body.reading .mwrap{width:min(100cqw,calc(100cqh * var(--arn,.618)));flex:none}
+body.reading .msheet{flex:1;min-height:0;border:0;outline:0;padding:0 2px;container-type:size;overflow:auto;align-items:stretch;justify-content:flex-start;overscroll-behavior:contain;scrollbar-width:none}
+body.reading .msheet::-webkit-scrollbar{display:none}
+body.reading .mwrap{width:calc(min(100cqw,100cqh * var(--arn,.618)) * var(--z,1));flex:none;margin:auto}
 body.reading .msheet.first{aspect-ratio:auto;padding:6% 7%;border:3px solid var(--rule);outline:2px solid var(--rule2);outline-offset:-9px;margin:4px 6px}
-body.reading .msheet.first .mwrap{width:min(100cqw,calc(100cqh * var(--arn,.914)))}
+body.reading .msheet.first .mwrap{width:calc(min(100cqw,100cqh * var(--arn,.914)) * var(--z,1))}
 body.reading .msheet.first::before{top:2%}body.reading .msheet.first::after{bottom:2%}
 body.reading .mfoot{padding:3px 0 4px}
 body.reading .mno{height:24px;font-size:16px;min-width:48px}
-@media (orientation:landscape){body.reading .msheet{overflow-y:auto;align-items:flex-start;container-type:inline-size}body.reading .mwrap,body.reading .msheet.first .mwrap{width:100%}}
+@media (orientation:landscape){body.reading .msheet{container-type:inline-size}body.reading .mwrap,body.reading .msheet.first .mwrap{width:calc(100cqw * var(--z,1))}}
 body.reading .mctl{position:fixed;left:0;right:0;z-index:22;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform .22s,opacity .22s;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
 body.reading .mbar{top:0;margin:0;padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:8px;box-shadow:0 8px 20px -14px rgba(5,20,45,.5)}
 body.reading .mbot{bottom:calc(var(--pbh,64px) + env(safe-area-inset-bottom));padding-top:6px;padding-bottom:6px;box-shadow:0 -8px 20px -14px rgba(5,20,45,.5)}
@@ -659,6 +680,55 @@ body{padding-bottom:calc(var(--pbh,64px) + 24px + env(safe-area-inset-bottom))}
 </nav>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="app.js?v=14"></script>
+<style>
+/* ===== Qiyam look, Dec 2026: "the sky of the night prayer" =====
+   The header, focus card, radio and player carry a living sky that follows the hour:
+   indigo night with violet and lagoon light, rose-apricot at Fajr, bright azure by day, amber-violet at Maghrib.
+   Every tab has its own colour; buttons, progress and highlights take the colour of the tab you are in. */
+:root{--bg:#f2f5ff;--card:#fff;--ink:#141a3d;--mute:#59628c;--line:#dde3f6;--hl:#e9efff;
+  --c-focus:#2b59e8;--c-mushaf:#0a97ad;--c-saved:#7a4de0;--c-radio:#d9447e;--c-dl:#0e9a6c;--c-set:#4f5bcf;
+  --deep:var(--c-focus);--gold:var(--c-focus);--gold2:#9fdcff;
+  --s1:#1c2aa8;--s2:#3a6df0;--s3:#17b4cf;--g1:rgba(255,196,128,.55);--g2:rgba(160,120,255,.6);
+  --grad:radial-gradient(110% 120% at 100% -10%,var(--g2),transparent 58%),radial-gradient(90% 140% at -5% 115%,var(--g1),transparent 60%),linear-gradient(118deg,var(--s1),var(--s2) 56%,var(--s3))}
+:root[data-sky=night]{--s1:#100f4a;--s2:#2b2490;--s3:#0b7d9c;--g1:rgba(70,220,230,.38);--g2:rgba(170,110,255,.55)}
+:root[data-sky=fajr]{--s1:#26267a;--s2:#7b4bb8;--s3:#ff8f7a;--g1:rgba(255,200,130,.6);--g2:rgba(255,150,200,.45)}
+:root[data-sky=day]{--s1:#1d3fd0;--s2:#2f86f2;--s3:#1fc4d8;--g1:rgba(255,236,170,.45);--g2:rgba(140,190,255,.6)}
+:root[data-sky=maghrib]{--s1:#2e2685;--s2:#b4498f;--s3:#ffa45a;--g1:rgba(255,210,120,.55);--g2:rgba(130,100,255,.5)}
+:root[data-sky=isha]{--s1:#16155e;--s2:#3534a6;--s3:#2384c6;--g1:rgba(90,200,255,.4);--g2:rgba(190,120,255,.5)}
+:root[data-theme=dark]{--bg:#090d24;--card:#11173a;--ink:#e9edff;--mute:#9aa3d2;--line:#232b58;--hl:#1a2258;
+  --c-focus:#6f95ff;--c-mushaf:#36c9dd;--c-saved:#a98bff;--c-radio:#ff7eae;--c-dl:#3fd3a0;--c-set:#8e98ff;--gold2:#9fdcff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#090d24;--card:#11173a;--ink:#e9edff;--mute:#9aa3d2;--line:#232b58;--hl:#1a2258;
+  --c-focus:#6f95ff;--c-mushaf:#36c9dd;--c-saved:#a98bff;--c-radio:#ff7eae;--c-dl:#3fd3a0;--c-set:#8e98ff;--gold2:#9fdcff}}
+#viewHome{--deep:var(--c-focus);--gold:var(--c-focus)}
+#viewMushaf,#mSheetIdx{--deep:var(--c-mushaf);--gold:var(--c-mushaf)}
+#viewSaved,#saveSheet{--deep:var(--c-saved);--gold:var(--c-saved)}
+#viewRadio{--deep:var(--c-radio);--gold:var(--c-radio)}
+#viewDownloads{--deep:var(--c-dl);--gold:var(--c-dl)}
+#viewSettings{--deep:var(--c-set);--gold:var(--c-set)}
+:root[data-theme=dark] .btn.pri,:root[data-theme=dark] .rb.pri{color:#0b0f2a}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .btn.pri,:root:not([data-theme=light]) .rb.pri{color:#0b0f2a}}
+.top,.hero,.cd,.player,.rmini{background:var(--grad)}
+.top{box-shadow:0 10px 30px -18px color-mix(in srgb,var(--s1) 80%,transparent)}
+.pat{opacity:1!important}
+.hero .pat,.cd>.pat{top:auto;bottom:0;height:58%;opacity:.75!important}
+.hero{box-shadow:0 22px 44px -26px color-mix(in srgb,var(--s2) 75%,transparent)}
+.card{border-radius:22px;box-shadow:0 16px 36px -28px rgba(30,40,120,.45)}
+.btn{border-radius:14px}
+.btn.pri{background:var(--deep);border-color:var(--deep);box-shadow:0 8px 18px -12px var(--deep)}
+.chips .chip:nth-child(6n+1){--cc:var(--c-focus)}.chips .chip:nth-child(6n+2){--cc:var(--c-mushaf)}.chips .chip:nth-child(6n+3){--cc:var(--c-saved)}
+.chips .chip:nth-child(6n+4){--cc:var(--c-radio)}.chips .chip:nth-child(6n+5){--cc:var(--c-dl)}.chips .chip:nth-child(6n){--cc:var(--c-set)}
+.chips .chip{border-color:color-mix(in srgb,var(--cc,var(--line)) 45%,var(--line));background:color-mix(in srgb,var(--cc,var(--card)) 9%,var(--card));color:var(--ink)}
+.chips .chip.preset{border-style:solid}
+/* tab bar: each tab glows in its own colour */
+.bnav button[data-view=home]{--c:var(--c-focus)}.bnav button[data-view=mushaf]{--c:var(--c-mushaf)}.bnav button[data-view=saved]{--c:var(--c-saved)}
+.bnav button[data-view=radio]{--c:var(--c-radio)}.bnav button[data-view=downloads]{--c:var(--c-dl)}.bnav button[data-view=settings]{--c:var(--c-set)}
+.bnav button .ico{box-sizing:content-box;padding:3px 12px;border-radius:999px;transition:background .2s}
+.bnav button[aria-current=page],:root[data-theme=dark] .bnav button[aria-current=page]{color:var(--c)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .bnav button[aria-current=page]{color:var(--c)}}
+.bnav button[aria-current=page] .ico{background:color-mix(in srgb,var(--c) 16%,transparent)}
+.brand .pg{color:rgba(255,255,255,.82)}
+.surahHead .ar{color:var(--deep)}
+</style>
+<script src="app.js?v=15"></script>
 </body>
 </html>
