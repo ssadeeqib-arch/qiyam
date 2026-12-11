@@ -206,6 +206,21 @@ body.hide .v .arT{cursor:pointer}
 .rrow{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:14px}
 .rrow button{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:transparent;color:#eef5ff;font-size:13.5px;font-weight:600}
 .rrow button[aria-pressed=true]{background:#eef5ff;color:#0b2447;border-color:transparent}
+.rrow .wide{grid-column:1/-1}
+.rlist .rw{display:flex;gap:6px;min-width:0}
+.rlist .rw>[data-rs]{flex:1;min-width:0}
+.rlist .rw .radd{flex:none;width:48px;justify-content:center;padding:0;font-size:22px;font-weight:700;color:var(--deep)}
+.rlist .rw .radd[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff}
+.qlist{display:grid;gap:8px;margin:10px 0}
+.qrow{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:6px 8px}
+.qrow[aria-current=true]{border-color:var(--gold);background:var(--hl)}
+.qrow .nm{flex:1;min-width:0;font-weight:600;font-size:15px;line-height:1.3}
+.qrow .nm small{display:block;font-weight:500;color:var(--mute);font-size:12.5px}
+.qrow .no{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--deep) 12%,transparent);color:var(--deep);font-weight:700;font-size:12.5px}
+.qrow button{flex:none;width:40px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:17px;font-weight:700}
+.qbtns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.qbtns button{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:14.5px}
+.qbtns .pri{background:var(--deep);border-color:var(--deep);color:#fff}
 .rlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:12px 0 24px}
 .rlist button{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);text-align:start}
 .rlist button[aria-current=true]{border-color:var(--gold);background:var(--hl)}
@@ -237,9 +252,14 @@ body.hide .v .arT{cursor:pointer}
       <button type="button" data-rrep="surah">Repeat this surah</button>
       <button type="button" data-rrep="all">Repeat whole Quran</button>
       <button type="button" data-rrep="stop">Stop after surah</button>
+      <button type="button" data-rrep="list" class="wide">Repeat my list</button>
     </div>
     <div class="rrow" style="grid-template-columns:1fr"><button type="button" id="rSkip" aria-pressed="true">Skip long silences in recordings</button></div>
   </div>
+  <h2 class="sec">My list</h2>
+  <p class="hint" id="qHint">Tap + beside any surah below to build your own list. Then choose “Repeat my list” above and it plays your surahs in order, again and again, until you change it.</p>
+  <div class="qlist" id="qList"></div>
+  <div class="qbtns" id="qBtns" hidden><button type="button" class="pri" id="qPlay">Play my list</button><button type="button" id="qClear">Clear list</button></div>
   <h2 class="sec">All 114 surahs</h2>
   <input class="rfind" id="rFind" type="search" placeholder="Find a surah — name or number" aria-label="Find a surah">
   <div class="rlist" id="rList"></div>
@@ -480,7 +500,7 @@ body{padding-bottom:calc(var(--pbh,64px) + 24px + env(safe-area-inset-bottom))}
         <span class="plab">When the selection ends</span>
         <div class="seg" role="group" aria-label="When the selection ends">
           <button type="button" data-end="stop">Stop</button>
-          <button type="button" data-end="times">Play it again</button>
+          <button type="button" data-end="times">Repeat set number of times</button>
           <button type="button" data-end="loop">Repeat until I stop</button>
           <button type="button" data-end="onward">Continue reciting onward</button>
         </div>

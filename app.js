@@ -37,10 +37,12 @@ const TAF=id=>TAFS.find(t=>t.id===id)||TAFS[0];
 const PRESETS=[['Whole Quran — recite onward','1','onward'],['Al-Fatihah','1'],['Ayat al-Kursi','2:255'],['End of Al-Baqarah','2:285-286'],['Al-Kahf 1–10','18:1-10'],['Al-Mulk','67'],['Last ten surahs','105-114']];
 
 const store={get(k,d){try{const v=localStorage.getItem('qiyam.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('qiyam.'+k,JSON.stringify(v))}catch(e){}}};
-const DEF={v:2,end:'stop',reciter:RECITERS[0].id,mode:'ar',reps:1,rounds:2,gap:0.6,speed:1,chain:false,follow:true,tafsir:TAFS[0].id,ar:34,showEn:true,hide:false,theme:'auto'};
+const DEF={v:2,end:'loop',reciter:RECITERS[0].id,mode:'ar',reps:1,rounds:2,gap:0.6,speed:1,chain:false,follow:true,tafsir:TAFS[0].id,ar:34,showEn:true,hide:false,theme:'auto'};
 const cfg=Object.assign({},DEF,store.get('cfg',{}));
 if(cfg.v!==2){cfg.end=cfg.rounds===0?'loop':cfg.rounds>1?'times':'stop';if(cfg.rounds<2)cfg.rounds=2;cfg.reps=1;cfg.v=2;try{localStorage.setItem('qiyam.cfg',JSON.stringify(cfg))}catch(e){}}
 const save=()=>store.set('cfg',cfg);
+// Repeat stays on until you change it: an old "play it again" (twice in total) becomes "repeat until I stop".
+if(!cfg.cont){cfg.cont=1;if(cfg.end==='times'&&cfg.rounds<=2)cfg.end='loop';save()}
 let mem=store.get('mem',{});
 let sets=store.get('sets',[]),groups=store.get('groups',['My focus sets']);
 sets.forEach(x=>{if(!x.g)x.g=groups[0]||'My focus sets'});
@@ -571,17 +573,21 @@ function setReciter(id){
 /* ---------- Quran Radio: whole surahs, one after another ---------- */
 const ra=new Audio();ra.preload='auto';
 let rs=store.get('rs',1),rtm=null,rFollow=0,rMeta=null;
+let rq=store.get('rq',[]).filter(n=>Number.isInteger(n)&&n>=1&&n<=114);
 if(!cfg.rrep)cfg.rrep='on';
+// Repeat this surah: let the player loop it natively, so it repeats every time until the setting is changed.
+function rApplyLoop(){ra.loop=cfg.rrep==='surah'||(cfg.rrep==='list'&&rq.length===1&&rq[0]===rs)}
+function rNextInList(d){const i=rq.indexOf(rs);if(i<0)return d>0?rq[0]:rq[rq.length-1];return rq[(i+d+rq.length)%rq.length]}
 function rUrl(s){return REC().surah+p3(s)+'.mp3'}
 function rShow(){
   $('#rEn').textContent=`${rs}. ${S[rs-1].n}`;$('#rMeta').textContent=`${S[rs-1].c} verses · ${REC().n}`;
   loadSurah(rs).then(m=>{if(m&&rs)$('#rAr').textContent=m.name}).catch(()=>{});
   document.querySelectorAll('#rList [data-rs]').forEach(b=>b.setAttribute('aria-current',+b.dataset.rs===rs));
   document.querySelectorAll('[data-rrep]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rrep===cfg.rrep));
-  rStatus();
+  rApplyLoop();renderQ();rStatus();
 }
 function rStatus(){
-  const mode={on:'plays on',surah:'repeats this surah',all:'repeats the whole Quran',stop:'stops after this surah'}[cfg.rrep];
+  const mode={on:'plays on',surah:'repeats this surah',all:'repeats the whole Quran',stop:'stops after this surah',list:'repeats my list'}[cfg.rrep];
   $('#rmNow').textContent=`${S[rs-1].n} · Quran Radio`;$('#rmDet').textContent=`${REC().sh} · ${mode}`;
   $('#discNo').textContent=rs;
 }
@@ -601,7 +607,7 @@ function rPlay(){
   if(!ra.getAttribute('src'))rLoad(rs,true);else ra.play().catch(e=>{if(e&&e.name==='NotAllowedError')toast('Tap play to start.')});
 }
 function rPause(){rWant=false;ra.pause()}
-function rStep(d){let n=rs+d;if(n<1)n=cfg.rrep==='all'?114:1;if(n>114)n=cfg.rrep==='all'?1:114;rLoad(n,!ra.paused||true)}
+function rStep(d){if(cfg.rrep==='list'&&rq.length){rLoad(rNextInList(d),true);return}let n=rs+d;if(n<1)n=cfg.rrep==='all'?114:1;if(n>114)n=cfg.rrep==='all'?1:114;rLoad(n,!ra.paused||true)}
 function rVerseNow(){if(!rtm||!ra.duration)return null;const t=ra.currentTime;let v=0;rtm.v.forEach((x,i)=>{if(x[0]<=t)v=i+1});return v?{s:rs,v}:null}
 async function rSwitchReciter(before){
   const was=!ra.paused;ra.pause();
@@ -611,7 +617,8 @@ async function rSwitchReciter(before){
 }
 ra.addEventListener('ended',()=>{
   const m=cfg.rrep;
-  if(m==='surah'){ra.currentTime=0;ra.play();return}
+  if(m==='surah'){ra.currentTime=0;ra.play().catch(()=>{});return}
+  if(m==='list'&&rq.length){rLoad(rNextInList(1),true);return}
   if(m==='stop'){rWant=false;setPlayIconR();return}
   let n=rs+1;
   if(n>114){if(m==='all')n=1;else{rWant=false;setPlayIconR();toast('You have completed the Quran. Sadaqallahul-Azeem.');return}}
@@ -658,11 +665,29 @@ ra.addEventListener('timeupdate',()=>{
 function renderRList(f=''){
   const q=f.trim().toLowerCase(),nq=norm(q);
   $('#rList').innerHTML=S.map((x,i)=>({x,i})).filter(({x,i})=>!q||String(i+1)===q||norm(x.n).includes(nq)||x.n.toLowerCase().includes(q))
-    .map(({x,i})=>`<button type="button" data-rs="${i+1}" aria-current="${i+1===rs}"><span class="no">${i+1}</span><span class="nm">${esc(x.n)}<small>${x.c} verses</small></span></button>`).join('')||'<p class="hint">No surah matches that.</p>';
+    .map(({x,i})=>{const on=rq.includes(i+1);return `<div class="rw"><button type="button" data-rs="${i+1}" aria-current="${i+1===rs}"><span class="no">${i+1}</span><span class="nm">${esc(x.n)}<small>${x.c} verses</small></span></button><button type="button" class="radd" data-radd="${i+1}" aria-pressed="${on}" aria-label="${on?'Remove':'Add'} ${esc(x.n)} ${on?'from':'to'} my list">${on?'✓':'+'}</button></div>`}).join('')||'<p class="hint">No surah matches that.</p>';
 }
+function saveQ(){store.set('rq',rq);if(!rq.length&&cfg.rrep==='list'){cfg.rrep='on';save()}rShow();renderRList($('#rFind').value)}
+function renderQ(){
+  const box=$('#qList');if(!box)return;
+  $('#qHint').hidden=rq.length>0;$('#qBtns').hidden=!rq.length;
+  box.innerHTML=rq.map((n,i)=>`<div class="qrow" aria-current="${n===rs}"><span class="no">${i+1}</span><span class="nm">${esc(S[n-1].n)}<small>Surah ${n} · ${S[n-1].c} verses</small></span><button type="button" data-qgo="${n}" aria-label="Play ${esc(S[n-1].n)}">▶</button><button type="button" data-qup="${i}" aria-label="Move up"${i?'':' disabled'}>↑</button><button type="button" data-qdn="${i}" aria-label="Move down"${i<rq.length-1?'':' disabled'}>↓</button><button type="button" data-qrm="${i}" aria-label="Remove">✕</button></div>`).join('');
+}
+document.addEventListener('click',e=>{
+  const add=e.target.closest('[data-radd]');
+  if(add){const n=+add.dataset.radd,i=rq.indexOf(n);if(i<0){rq.push(n);toast(`${S[n-1].n} added to your list.`)}else rq.splice(i,1);saveQ();return}
+  const q=e.target.closest('#qList button');if(!q)return;
+  const d=q.dataset;
+  if(d.qgo){if(playing)pause();setMediaFor('radio');unlock();rLoad(+d.qgo,true);return}
+  if(d.qrm!==undefined){rq.splice(+d.qrm,1);saveQ();return}
+  const i=+(d.qup!==undefined?d.qup:d.qdn),j=d.qup!==undefined?i-1:i+1;
+  if(rq[j]!==undefined){[rq[i],rq[j]]=[rq[j],rq[i]];saveQ()}
+});
+$('#qPlay').onclick=()=>{if(!rq.length)return;cfg.rrep='list';save();if(playing)pause();setMediaFor('radio');unlock();rLoad(rq[0],true);toast('Playing your list. It repeats until you change it.')};
+$('#qClear').onclick=()=>{rq=[];saveQ();toast('Your list is empty.')};
 $('#rList').addEventListener('click',e=>{const b=e.target.closest('[data-rs]');if(!b)return;if(playing)pause();setMediaFor('radio');unlock();rLoad(+b.dataset.rs,true);window.scrollTo({top:0,behavior:'smooth'})});
 $('#rFind').addEventListener('input',e=>renderRList(e.target.value));
-document.querySelectorAll('[data-rrep]').forEach(b=>b.onclick=()=>{cfg.rrep=b.dataset.rrep;save();rShow()});
+document.querySelectorAll('[data-rrep]').forEach(b=>b.onclick=()=>{if(b.dataset.rrep==='list'&&!rq.length){toast('Add surahs to My list first: tap + beside any surah.');return}cfg.rrep=b.dataset.rrep;save();rShow()});
 $('#rSkip').setAttribute('aria-pressed',cfg.skipSil!==false);
 $('#rSkip').onclick=()=>{cfg.skipSil=cfg.skipSil===false;save();$('#rSkip').setAttribute('aria-pressed',cfg.skipSil);toast(cfg.skipSil?'Long silences will be skipped.':'Recordings will play exactly as they are.')};
 const VIEWS={home:['#viewHome','Focus'],saved:['#viewSaved','Saved'],radio:['#viewRadio','Quran Radio'],downloads:['#viewDownloads','Downloads'],settings:['#viewSettings','Settings']};
