@@ -279,6 +279,7 @@ body.hide .v .arT{cursor:pointer}
 .dli .dlb{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .dli .dlb .btn{min-height:40px;font-size:14px}
 .dli .ok{color:var(--gold);font-weight:700;font-size:14px;align-self:center}
+.updbar{position:fixed;left:12px;right:12px;top:calc(70px + env(safe-area-inset-top));z-index:50;min-height:48px;border:0;border-radius:14px;background:#eef5ff;color:#0b2447;font-weight:700;font-size:14.5px;box-shadow:0 10px 30px -10px rgba(0,0,0,.5);padding:8px 14px}
 </style>
 <section class="view wrap" id="viewDownloads" hidden aria-labelledby="offh">
 <div class="card offline" id="offline">
@@ -294,8 +295,13 @@ body.hide .v .arT{cursor:pointer}
     <div class="dli" data-dl="sel"></div>
   </div>
   <div class="dlgrp">
-    <h3>The whole Quran</h3>
-    <p class="hint" style="margin-bottom:4px">These are large — use Wi-Fi.</p>
+    <h3>Download everything</h3>
+    <p class="hint" style="margin-bottom:4px">One tap saves the whole app for offline use. Use Wi-Fi and keep Qiyam open until it reaches 100%.</p>
+    <div class="dli" data-dl="all"></div>
+  </div>
+  <div class="dlgrp">
+    <h3>Or choose item by item</h3>
+    <p class="hint" style="margin-bottom:4px">Files already saved count towards every item they belong to, so nothing is downloaded twice.</p>
     <div id="dlItems"></div>
   </div>
   <p class="store" id="storeTxt"></p>
@@ -505,6 +511,6 @@ body{padding-bottom:calc(var(--pbh,64px) + 24px + env(safe-area-inset-bottom))}
 </nav>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

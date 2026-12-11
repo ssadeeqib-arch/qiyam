@@ -741,18 +741,21 @@ function itemHTML(it,have,total,run){
     <div class="dlb">${btn}${rm}</div>`;
 }
 const SEL={id:'sel',title:'Saved on this phone',note:'',size:'',urls:selUrls};
+const ALL={id:'all',title:'Everything for offline use',note:'All three reciters for Radio and Focus, the translation audio, the Ibn Kathir narration and the tafsir text.',size:'about 5.5 GB',
+  urls:async()=>{const u=new Set();for(const it of ITEMS)(await it.urls()).forEach(x=>u.add(x));return [...u]}};
+const isText=u=>u.startsWith(TBASE);
 let dlState={};
 async function renderDownloads(){
   if(!hasCache){$('#dlItems').innerHTML='<p class="hint">This browser cannot save files for offline use.</p>';return}
   const have=await savedSet();
   ITEMS.find(x=>x.id==='taft').title='Tafsir text — '+TAF(cfg.tafsir).n.split(' — ')[0]+', all surahs';
   const rows=[];
-  for(const it of [SEL,...ITEMS]){
+  for(const it of [SEL,ALL,...ITEMS]){
     const urls=await it.urls();dlState[it.id]={urls};
     const n=urls.filter(u=>have.has(u)).length;
     const run=dl&&dl.id===it.id;
     const html=itemHTML(it,run?dl.have:n,urls.length,run);
-    if(it.id==='sel'){const box=document.querySelector('[data-dl=sel]');box.innerHTML=html;box.classList.toggle('done',n===urls.length&&urls.length>0)}
+    if(it.id==='sel'||it.id==='all'){const box=document.querySelector(`[data-dl=${it.id}]`);box.innerHTML=html;box.classList.toggle('done',n===urls.length&&urls.length>0)}
     else rows.push(`<div class="dli${n===urls.length?' done':''}" data-dl="${it.id}">${html}</div>`);
   }
   $('#dlItems').innerHTML=rows.join('');
@@ -760,32 +763,36 @@ async function renderDownloads(){
 }
 async function startDownload(id){
   if(dl){toast('A download is already running.');return}
-  const it=[SEL,...ITEMS].find(x=>x.id===id);if(!it)return;
+  const it=[SEL,ALL,...ITEMS].find(x=>x.id===id);if(!it)return;
   try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}
   const urls=await it.urls(),have=await savedSet(),todo=urls.filter(u=>!have.has(u));
   try{const e=await navigator.storage.estimate();if(e.quota&&e.usage!=null&&todo.length>200&&e.quota-e.usage<5e8){toast('Your phone is low on storage. Free up space, then try again.');return}}catch(e){}
   dl={id,stop:false,have:urls.length-todo.length,total:urls.length,fail:0};
   const box=()=>document.querySelector(`[data-dl="${id}"]`);
-  const paint=()=>{const b=box();if(b)b.innerHTML=itemHTML(it,dl.have,dl.total,true)};
+  const paint=()=>{const b=box();if(b)b.innerHTML=itemHTML(it,dl.have,dl.total,true);$('#pgTitle').textContent=view==='downloads'?`Downloads · ${Math.floor(dl.have/dl.total*100)}%`:VIEWS[view][1]};
   document.querySelectorAll('[data-dlgo]').forEach(b=>b.disabled=true);paint();
-  const c=await caches.open(it.text?'qiyam-data-v1':AUDC);
-  const one=async u=>{
-    try{let r;
-      if(it.text)r=await fetch(u);
-      else{try{r=await fetch(u,{mode:'cors'})}catch(e){r=await fetch(u,{mode:'no-cors'})}}
-      if(r.ok||r.type==='opaque'){await c.put(u,r.clone());dl.have++}else dl.fail++;
-    }catch(e){dl.fail++;if(e&&e.name==='QuotaExceededError'){dl.stop=true;toast('Storage is full. Free up space on your phone, then tap Download remaining.')}}
+  const cA=await caches.open(AUDC),cT=await caches.open('qiyam-data-v1');
+  const one=async u=>{ // each file gets up to 4 attempts, streamed straight into storage
+    let ok=false;
+    for(let k=0;k<4&&!dl.stop&&!ok;k++){
+      try{const r=await fetch(u,isText(u)?{}:{mode:'cors'});
+        if(!r.ok)throw new Error('HTTP '+r.status);
+        await (isText(u)?cT:cA).put(u,r);ok=true}
+      catch(e){if(e&&e.name==='QuotaExceededError'){dl.stop=true;toast('Storage is full. Free up space on your phone, then tap Download remaining.');break}
+        await new Promise(z=>setTimeout(z,1500*(k+1)))}
+    }
+    if(ok)dl.have++;else if(!dl.stop)dl.fail++;
     paint();
   };
   const q=todo.slice();const work=async()=>{while(q.length&&!dl.stop)await one(q.shift())};
   await Promise.all([work(),work(),work(),work()]);
-  const r=dl;dl=null;
-  toast(r.stop?`Stopped at ${Math.floor(r.have/r.total*100)}%. Tap Download remaining to continue.`:r.fail?`${r.fail} files could not be saved — tap Download remaining to try them again.`:`${it.title}: 100% saved for offline use.`);
+  const r=dl;dl=null;$('#pgTitle').textContent=VIEWS[view][1];
+  toast(r.stop?`Stopped at ${Math.floor(r.have/r.total*100)}%. Tap Download remaining to continue.`:r.fail?`${r.fail} file${r.fail===1?'':'s'} could not be saved even after 4 tries — tap Download remaining to fetch just those.`:`${it.title}: 100% saved for offline use.`);
   renderDownloads();
 }
 async function removeItem(id,btn){
   if(!btn.dataset.sure){btn.dataset.sure='1';btn.textContent='Tap again to remove';setTimeout(()=>{if(btn.isConnected){btn.dataset.sure='';btn.textContent='Remove'}},5000);return}
-  const it=[SEL,...ITEMS].find(x=>x.id===id),urls=await it.urls(),c=await caches.open(AUDC);
+  const it=[SEL,ALL,...ITEMS].find(x=>x.id===id),urls=await it.urls(),c=await caches.open(AUDC);
   await Promise.all(urls.map(u=>c.delete(u)));toast('Removed from this phone.');renderDownloads();
 }
 $('#viewDownloads').addEventListener('click',e=>{
@@ -820,7 +827,17 @@ let start=store.get('focus','1');
 const hm=location.hash.match(/^#f=(.+)$/);if(hm){try{start=decodeURIComponent(hm[1])}catch(e){}}
 if(!applyFocus(start,true))applyFocus('1',true);
 if(synth&&synth.onvoiceschanged!==undefined)synth.onvoiceschanged=()=>{};
-if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){
+  const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then(r=>{r.update().catch(()=>{});setInterval(()=>r.update().catch(()=>{}),30*60*1000)}).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)showUpdate()});
+}
+function showUpdate(){
+  if(document.getElementById('updBar'))return;
+  const b=document.createElement('button');b.id='updBar';b.type='button';b.className='updbar';
+  b.textContent='Qiyam has been updated — tap here to load the new version';
+  b.onclick=()=>{if(dl){toast('Finish or stop the download first.');return}location.reload()};document.body.appendChild(b);
+}
 setTimeout(prepText,2500);
 setView('home'); // the app always opens on the Focus home page
 window.Qiyam={parseFocus,buildSteps:()=>buildSteps(),get focus(){return focus},cfg,au};
