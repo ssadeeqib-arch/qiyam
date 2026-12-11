@@ -115,12 +115,12 @@ def align_file(path, seq):
     def span(v):
         a = max(0.0, first[v] - 0.12)
         b = last[v] + 0.45
-        if v + 1 in first: b = min(b, first[v + 1] - 0.08)
+        if v + 1 in first: b = first[v + 1] - 0.08   # run to the next verse, so repeated recitation is never cut
         return [round(a, 2), round(min(b, dur), 2)]
     letters = {}
     for v, w in seq: letters[v] = letters.get(v, 0) + len(w)
     sus = [v for v in range(1, nv + 1) if not (0.09 <= (last[v] - first[v]) / max(1, letters[v]) <= 1.0)]
-    return {"ver": 2, "b": span(0) if 0 in first else None, "v": [span(v) for v in range(1, nv + 1)], "d": round(dur, 2), "q": sus}
+    return {"ver": 3, "b": span(0) if 0 in first else None, "v": [span(v) for v in range(1, nv + 1)], "d": round(dur, 2), "q": sus}
 
 def fetch_mp3(url, tmp):
     mp3 = os.path.join(tmp, "a.mp3"); wav = os.path.join(tmp, "a.wav")
@@ -152,7 +152,7 @@ def run(slug, base, k, n, spec, out):
     os.makedirs(out, exist_ok=True)
     def done(s):
         p = f"data/timing/{slug}/{s:03d}.json"
-        return os.path.exists(p) and json.load(open(p)).get("ver") == 2
+        return os.path.exists(p) and json.load(open(p)).get("ver", 1) >= 2
     todo = [s for s in parse(spec) if not done(s)]
     for s in shard(todo, k, n):
         t = time.time()
