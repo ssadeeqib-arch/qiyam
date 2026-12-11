@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" translate="no" class="notranslate">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1c2aa8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self' blob: https://everyayah.com https://*.everyayah.com https://*.mp3quran.net; connect-src 'self' https://api.alquran.cloud https://cdn.jsdelivr.net https://everyayah.com https://*.everyayah.com https://*.mp3quran.net; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
@@ -304,7 +305,7 @@ body.hide .v .arT{cursor:pointer}
 <section class="view wrap" id="viewMushaf" hidden aria-label="Read the Quran">
   <div class="mbar mctl">
     <button class="btn mix" id="mIdx" type="button"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Surahs</span></button>
-    <div class="mtit"><b id="mSur">Al-Fatihah</b><span id="mJuz">Juz 1 · Page 1</span></div>
+    <button class="mtit" id="mTit" type="button" aria-label="Translation and tafsir of this surah"><b id="mSur">Al-Fatihah</b><span id="mJuz">Juz 1 · Page 1</span></button>
     <button class="ib mmark" id="mMark" type="button" aria-pressed="false" aria-label="Bookmark this page"><svg class="ico" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
   </div>
   <div class="mpaper" id="mPaper">
@@ -315,6 +316,7 @@ body.hide .v .arT{cursor:pointer}
     </div>
     <div class="mfoot"><span class="mno" lang="ar" id="mNo">١</span></div>
   </div>
+  <div class="tpbar" id="tpBar" hidden><button class="tpt" id="tpOpen" type="button"><b id="tpNow">Translation</b><span id="tpDet">Sahih International</span></button><button class="tpb" id="tpPlay" type="button" aria-label="Pause"><svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg></button><button class="tpb" id="tpStop" type="button" aria-label="Stop">×</button></div>
   <div class="mbot mctl">
   <div class="mview">
     <div class="mseg" role="group" aria-label="How to show the page"><button type="button" data-mm="page" aria-pressed="true">Mushaf page</button><button type="button" data-mm="text" aria-pressed="false">Large text</button></div>
@@ -329,6 +331,7 @@ body.hide .v .arT{cursor:pointer}
   <div class="mact">
     <button class="btn pri" id="mListen" type="button"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>Listen to this page</button>
     <button class="btn" id="mFocus" type="button">Focus on this page</button>
+    <button class="btn mtrbtn" id="mTrBtn" type="button">Translation &amp; tafsir of this surah</button>
   </div>
   </div>
 </section>
@@ -442,6 +445,15 @@ body.hide .v .arT{cursor:pointer}
       <button type="button" data-mt="b" aria-pressed="false">Bookmarks</button>
     </div>
     <div class="mlist" id="mList"></div>
+  </div>
+</div>
+<div class="sheet" id="mReadSheet" role="dialog" aria-modal="true" aria-labelledby="mrh">
+  <div class="box mrbox">
+    <div class="sh"><div class="mrtitle"><h2 id="mrh">Al-Fatihah</h2><span id="mrsub" lang="ar"></span></div><button class="x" type="button" data-close aria-label="Close">×</button></div>
+    <div class="mtabs mrtabs" role="group" aria-label="Show"><button type="button" data-rt="tr" aria-pressed="true">Translation</button><button type="button" data-rt="tf" aria-pressed="false">Tafsir</button><button type="button" id="mrOpen">Open in Mushaf</button></div>
+    <div class="mrtools" id="mrTrTools"><button class="btn pri" id="mrListen" type="button"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>Listen to the translation</button><span class="hint">Tap any verse to listen from there.</span></div>
+    <div class="mrtools" id="mrTfTools" hidden><select id="mrTaf" aria-label="Tafsir"></select><button class="btn" id="mrTfListen" type="button" hidden>Listen to the narrated tafsir</button></div>
+    <div class="mrbody" id="mrBody"></div>
   </div>
 </div>
 <div class="sheet" id="saveSheet" role="dialog" aria-modal="true" aria-labelledby="saveH">
@@ -581,6 +593,36 @@ body.hide .v .arT{cursor:pointer}
 .mview .mseg button[aria-pressed=true]{background:var(--c-mushaf);color:#fff}
 .mview .msz{width:48px;min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:800;font-size:16px;color:var(--c-mushaf)}
 .mview .msz small{font-size:12px}
+.mact .mtrbtn{grid-column:1/-1;color:var(--c-mushaf);font-weight:700}
+.mtit{border:0;background:none;padding:0;color:inherit;font:inherit;cursor:pointer}
+.mtit b::after{content:" ▾";font-size:.8em;color:var(--c-mushaf)}
+.mopts{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 4px 14px;border-bottom:1px solid var(--line)}
+.mopts .btn{min-height:46px;font-size:14px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.mrbox{max-height:94vh;height:94vh;display:flex;flex-direction:column}
+.mrtitle{display:flex;align-items:baseline;gap:10px;min-width:0}
+.mrtitle span{font:400 22px/1.6 'Amiri Quran',serif;color:var(--c-mushaf)}
+.mrtabs{grid-template-columns:1fr 1fr 1.25fr}
+.mrtools[hidden]{display:none}
+.mrtools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 10px}
+.mrtools .btn{display:inline-flex;align-items:center;gap:6px}
+.mrtools .hint{margin:0;font-size:13px}
+.mrtools select{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:15px}
+.mrbody{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding-bottom:40px}
+.trv{display:flex;gap:12px;padding:12px 6px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:10px;transition:background .2s}
+.trv .n{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--hl);color:var(--c-mushaf);font-weight:700;font-size:13px}
+.trv p{margin:4px 0 0;font-size:16.5px;line-height:1.65}
+.trv.now{background:color-mix(in srgb,var(--c-mushaf) 14%,transparent)}
+.tfg{padding:14px 4px;border-bottom:1px solid var(--line)}
+.tfg h3{margin:0 0 6px;font-size:14px;color:var(--c-mushaf);font-weight:700}
+.tfg p{margin:0 0 10px;font-size:16px;line-height:1.7;white-space:pre-line}
+.tfg.ar p{font:400 21px/2.1 Amiri,serif;direction:rtl;text-align:right}
+.tpbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--pbh,64px) + 128px + env(safe-area-inset-bottom));z-index:23;display:flex;align-items:center;gap:6px;padding:6px 6px 6px 14px;border-radius:999px;background:var(--grad);color:#fff;box-shadow:0 12px 26px -12px rgba(10,20,80,.6);max-width:calc(100vw - 24px)}
+body.reading:not(.ctl) .tpbar{bottom:calc(40px + env(safe-area-inset-bottom))}
+.tpbar[hidden]{display:none}
+.tpt{border:0;background:none;color:#fff;text-align:left;display:flex;flex-direction:column;line-height:1.25;min-width:0;padding:0 4px}
+.tpt b{font-size:14px;white-space:nowrap}.tpt span{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tpb{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:20px;display:grid;place-items:center}
+.tpb .ico{width:18px;height:18px}
 /* full-screen reading: the page uses the whole screen; tap it for the controls */
 body.reading{overflow:hidden}
 body.reading .top{display:none}
@@ -729,6 +771,6 @@ body{padding-bottom:calc(var(--pbh,64px) + 24px + env(safe-area-inset-bottom))}
 .brand .pg{color:rgba(255,255,255,.82)}
 .surahHead .ar{color:var(--deep)}
 </style>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>

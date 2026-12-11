@@ -413,6 +413,7 @@ function speak(text,lang,done,alive){
   synth.cancel();setTimeout(go,60);
 }
 function play(fromI){
+  try{tpStop()}catch(e){}
   unlock();if(typeof rPause==='function')rPause();setMediaFor('focus');
   if(fromI==null&&steps.length&&!playing&&idx<steps.length){ // resume
     playing=true;const st=steps[idx];
@@ -610,6 +611,7 @@ function rLoad(s,auto,at){
   try{navigator.mediaSession.metadata=new MediaMetadata({title:`${S[s-1].n}`,artist:REC().n,album:'Qiyam — Quran Radio'})}catch(e){}
 }
 function rPlay(){
+  try{tpStop()}catch(e){}
   rWant=true;if(playing)pause();setMediaFor('radio');unlock();
   if(!ra.getAttribute('src'))rLoad(rs,true);else ra.play().catch(e=>{if(e&&e.name==='NotAllowedError')toast('Tap play to start.')});
 }
@@ -1016,7 +1018,7 @@ async function mRenderList(){
   if(MZ.tab==='s'){
     const cur=pageRange(d,MZ.p).s1;
     const rows=S.map((x,i)=>({k:i+1,x})).filter(({k,x})=>!f||String(k)===f||norm(x.n).includes(norm(f))||d.names[k-1].includes(f));
-    box.innerHTML=rows.length?rows.map(({k,x})=>`<button class="mrow${k===cur?' cur':''}" type="button" data-mp="${d.surahPage[k-1]}"><span class="n">${k}</span><span class="t"><b>${esc(x.n)}</b><span>${x.c} verses</span></span><span class="a" lang="ar">${esc(d.names[k-1])}</span><span class="pgn">p. ${d.surahPage[k-1]}</span></button>`).join(''):'<p class="mempty">No surah matches. Try a number from 1 to 114, or a page like “p 293”.</p>';
+    box.innerHTML=rows.length?rows.map(({k,x})=>`<button class="mrow${k===cur?' cur':''}" type="button" data-ms="${k}" aria-expanded="false"><span class="n">${k}</span><span class="t"><b>${esc(x.n)}</b><span>${x.c} verses</span></span><span class="a" lang="ar">${esc(d.names[k-1])}</span><span class="pgn">p. ${d.surahPage[k-1]}</span></button>`).join(''):'<p class="mempty">No surah matches. Try a number from 1 to 114, or a page like “p 293”.</p>';
   }else if(MZ.tab==='j'){
     const cj=juzOf(d,MZ.p);
     box.innerHTML=d.juz.map((p,i)=>{const [s,a]=d.pages[p-1];return `<button class="mrow${i+1===cj?' cur':''}" type="button" data-mp="${p}"><span class="n">${i+1}</span><span class="t"><b>Juz ${i+1}</b><span>Begins in ${esc(S[s-1].n)}</span></span><span class="a" lang="ar">${JUZ_AR[i]}</span><span class="pgn">p. ${p}</span></button>`}).join('');
@@ -1029,15 +1031,103 @@ $('#mIdx').onclick=()=>{$('#mFind').value='';openSheet('#mSheetIdx');mRenderList
 $('#mGo').onclick=()=>{$('#mFind').value='';MZ.tab='s';openSheet('#mSheetIdx');mRenderList();setTimeout(()=>$('#mFind').focus(),60)};
 document.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{MZ.tab=b.dataset.mt;mRenderList()});
 $('#mFind').addEventListener('input',()=>{if(MZ.tab!=='s')MZ.tab='s';mRenderList()});
-$('#mList').addEventListener('click',e=>{const r=e.target.closest('[data-mp]');if(r){closeSheets();mShow(+r.dataset.mp);window.scrollTo({top:0})}});
+$('#mList').addEventListener('click',async e=>{
+  const o=e.target.closest('[data-mo]');
+  if(o){const s=+o.dataset.s,k=o.dataset.mo;
+    if(k==='open'){const d=await mData();closeSheets();mShow(d.surahPage[s-1])}
+    else if(k==='tr')mOpenReader(s,'tr');else if(k==='tf')mOpenReader(s,'tf');
+    else if(k==='listen'){mOpenReader(s,'tr');tpPlay(s,1)}
+    return}
+  const ms=e.target.closest('[data-ms]');
+  if(ms){const open=ms.getAttribute('aria-expanded')==='true';document.querySelectorAll('#mList .mopts').forEach(x=>x.remove());document.querySelectorAll('#mList [data-ms]').forEach(x=>x.setAttribute('aria-expanded','false'));
+    if(!open){const s=+ms.dataset.ms;ms.setAttribute('aria-expanded','true');ms.insertAdjacentHTML('afterend',`<div class="mopts"><button class="btn pri" type="button" data-mo="open" data-s="${s}">Open in Mushaf</button><button class="btn" type="button" data-mo="tr" data-s="${s}">Full translation</button><button class="btn" type="button" data-mo="tf" data-s="${s}">Full tafsir</button><button class="btn" type="button" data-mo="listen" data-s="${s}"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>Listen to translation</button></div>`)}
+    return}
+  const r=e.target.closest('[data-mp]');if(r){closeSheets();mShow(+r.dataset.mp);window.scrollTo({top:0})}
+});
 $('#mGoForm').addEventListener('submit',async e=>{
   e.preventDefault();const v=$('#mFind').value.trim();
   const pm=v.match(/^(?:p|page|pg)\.?\s*(\d{1,3})$/i);
   if(pm){const p=+pm[1];if(p>=1&&p<=604){closeSheets();mShow(p);return}toast('Pages run from 1 to 604.');return}
   const vm=v.match(/^(\d{1,3})\s*:\s*(\d{1,3})$/);
   if(vm){const s=+vm[1],a=+vm[2];if(s>=1&&s<=114&&a>=1&&a<=S[s-1].c){const d=await mData();closeSheets();mShow(pageOf(d,s,a));return}toast('That verse does not exist.');return}
-  const first=$('#mList [data-mp]');if(first){closeSheets();mShow(+first.dataset.mp)}else toast('Type a surah name, a surah number, a verse like 18:10, or a page like p 293.');
+  const first=$('#mList [data-mp],#mList [data-ms]');if(first){const d=await mData();closeSheets();mShow(first.dataset.ms?d.surahPage[first.dataset.ms-1]:+first.dataset.mp)}else toast('Type a surah name, a surah number, a verse like 18:10, or a page like p 293.');
 });
+
+
+/* ---------- a surah's full translation and tafsir, and translation-only listening ---------- */
+const MR={s:1,tab:'tr',tok:0};
+async function mOpenReader(s,tab){
+  MR.s=s;MR.tab=tab||'tr';closeSheets();openSheet('#mReadSheet');
+  $('#mrh').textContent=`${s}. ${S[s-1].n}`;$('#mrsub').textContent='';
+  try{const d=await mData();$('#mrsub').textContent=d.names[s-1]}catch(e){}
+  mReaderRender();
+}
+async function mReaderRender(){
+  const tok=++MR.tok,s=MR.s,body=$('#mrBody');
+  document.querySelectorAll('[data-rt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rt===MR.tab));
+  $('#mrTrTools').hidden=MR.tab!=='tr';$('#mrTfTools').hidden=MR.tab!=='tf';
+  body.innerHTML='<p class="mempty">Loading…</p>';body.scrollTop=0;
+  if(MR.tab==='tr'){
+    let m;try{m=await loadSurah(s)}catch(e){if(tok===MR.tok)body.innerHTML='<p class="mempty">The translation needs the internet the first time you open this surah. Connect and try again.</p>';return}
+    if(tok!==MR.tok)return;
+    body.innerHTML=m.en.map((t,i)=>`<div class="trv${tp.on&&tp.s===s&&tp.a===i+1?' now':''}" data-ta="${i+1}" role="button" tabindex="0" aria-label="Listen from verse ${i+1}"><span class="n">${i+1}</span><p>${esc(t)}</p></div>`).join('');
+    const cur=body.querySelector('.trv.now');if(cur)cur.scrollIntoView({block:'center'});
+    mrBtn();
+  }else{
+    const T=TAF(cfg.tafsir);$('#mrTaf').value=T.id;
+    let m;try{m=await tafSurah(T.id,s)}catch(e){if(tok===MR.tok)body.innerHTML='<p class="mempty">The tafsir needs the internet the first time you open this surah. Connect and try again.</p>';return}
+    if(tok!==MR.tok)return;
+    const gs=[];for(let a=1;a<=S[s-1].c;a++){const t=m[a]||'',g=gs[gs.length-1];if(g&&(t===g.t||(!t&&T.g))){g.b=a}else if(t)gs.push({a,b:a,t});else gs.push({a,b:a,t:''})}
+    body.innerHTML=gs.filter(g=>g.t).map(g=>`<section class="tfg${T.l==='ar'?' ar':''}"><h3>${g.a===g.b?`Verse ${g.a}`:`Verses ${g.a}–${g.b}`}</h3>${g.t.split(/\n\s*\n/).map(x=>`<p${T.l==='ar'?' lang="ar" dir="rtl"':''}>${esc(x.trim())}</p>`).join('')}</section>`).join('')||'<p class="mempty">This tafsir has no commentary for this surah. Try another tafsir above.</p>';
+    const ik=T.id==='en-tafisr-ibn-kathir'?((await loadIk())[s]||[]):[];$('#mrTfListen').hidden=!ik.length;
+  }
+}
+$('#mrTaf').innerHTML=TAFS.map(t=>`<option value="${t.id}">${esc(t.n)}</option>`).join('');
+$('#mrTaf').onchange=e=>{cfg.tafsir=e.target.value;save();try{$('#tafSel').value=cfg.tafsir}catch(x){}mReaderRender()};
+document.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{MR.tab=b.dataset.rt;mReaderRender()});
+$('#mrOpen').onclick=async()=>{const d=await mData();closeSheets();mShow(d.surahPage[MR.s-1])};
+$('#mrBody').addEventListener('click',e=>{const v=e.target.closest('[data-ta]');if(v)tpPlay(MR.s,+v.dataset.ta)});
+$('#mrBody').addEventListener('keydown',e=>{const v=e.target.closest('[data-ta]');if(v&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tpPlay(MR.s,+v.dataset.ta)}});
+$('#mrListen').onclick=()=>{if(tp.on&&tp.s===MR.s){tp.au.paused?tpResume():tpPause()}else tpPlay(MR.s,1)};
+$('#mrTfListen').onclick=async()=>{const ik=(await loadIk())[MR.s]||[];if(ik.length)tpPlay(MR.s,ik[0][0],'tf')};
+$('#mTrBtn').onclick=async()=>{let s=1;try{const d=await mData();s=pageRange(d,MZ.p).s1}catch(e){}mOpenReader(s,'tr')};
+$('#mTit').onclick=async()=>{let s=1;try{const d=await mData();s=pageRange(d,MZ.p).s1}catch(e){}mOpenReader(s,'tr')};
+/* the translation-only player (English narration, no Arabic) */
+const tp={au:new Audio(),on:false,s:1,a:1,kind:'tr',tries:0};tp.au.preload='auto';
+async function tpUrl(){
+  if(tp.kind==='tr')return NARR+'en/'+p3(tp.s)+p3(tp.a)+'.mp3';
+  const g=((await loadIk())[tp.s]||[]).find(([x])=>x===tp.a);return g?`${NARR}tafsir-ik/${p3(tp.s)}_${p3(g[0])}.mp3`:null;
+}
+function tpShow(){
+  const b=$('#tpBar');b.hidden=!tp.on;if(!tp.on)return;
+  $('#tpNow').textContent=`${tp.kind==='tr'?'Translation':'Tafsir'} · ${S[tp.s-1].n} ${tp.s}:${tp.a}`;
+  $('#tpDet').textContent=tp.kind==='tr'?'Sahih International · English only':'Ibn Kathir · narrated';
+  $('#tpPlay').innerHTML=tp.au.paused?'<svg class="ico" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>':'<svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg>';
+  $('#tpPlay').setAttribute('aria-label',tp.au.paused?'Play':'Pause');
+  document.querySelectorAll('#mrBody .trv.now').forEach(x=>x.classList.remove('now'));
+  if(tp.kind==='tr'&&MR.s===tp.s){const v=document.querySelector(`#mrBody [data-ta="${tp.a}"]`);if(v){v.classList.add('now');if($('#mReadSheet').classList.contains('on'))v.scrollIntoView({block:'center',behavior:'smooth'})}}
+  mrBtn();
+  if('mediaSession' in navigator&&!tp.au.paused)try{navigator.mediaSession.metadata=new MediaMetadata({title:`${S[tp.s-1].n} ${tp.s}:${tp.a}`,artist:tp.kind==='tr'?'Translation — Sahih International':'Tafsir — Ibn Kathir',album:'Qiyam'})}catch(e){}
+}
+async function tpPlay(s,a,kind){
+  if(playing)pause();if(!ra.paused)rPause();
+  tp.on=true;tp.s=s;tp.a=a;tp.kind=kind||'tr';tp.tries=0;
+  const u=await tpUrl();if(!u){tpStop();return}
+  tp.au.src=u;tp.au.play().catch(e=>{if(e.name==='NotAllowedError')toast('Tap play to start.')});tpShow();
+}
+function mrBtn(){const on=tp.on&&tp.kind==='tr'&&tp.s===MR.s&&!tp.au.paused;$('#mrListen').innerHTML=on?'<svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg>Pause':'<svg class="ico" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>'+(tp.on&&tp.kind==='tr'&&tp.s===MR.s?'Continue listening':'Listen to the translation')}
+function tpPause(){tp.au.pause();tpShow()}
+function tpResume(){if(playing)pause();if(!ra.paused)rPause();tp.au.play().catch(()=>{});tpShow()}
+function tpStop(){if(!tp.on)return;tp.on=false;tp.au.pause();tp.au.removeAttribute('src');tp.au.load();tpShow();document.querySelectorAll('#mrBody .trv.now').forEach(x=>x.classList.remove('now'));mrBtn()}
+tp.au.onended=async()=>{
+  if(tp.kind==='tr'){if(tp.a<S[tp.s-1].c){tp.a++;tp.tries=0;tp.au.src=await tpUrl();tp.au.play().catch(()=>{});tpShow()}else{toast(`${S[tp.s-1].n}: translation complete.`);tpStop()}}
+  else{const ik=(await loadIk())[tp.s]||[],i=ik.findIndex(([x])=>x===tp.a);if(i>=0&&i<ik.length-1){tp.a=ik[i+1][0];tp.au.src=await tpUrl();tp.au.play().catch(()=>{});tpShow()}else{toast('Narrated tafsir complete.');tpStop()}}
+};
+tp.au.onerror=()=>{if(!tp.on||!tp.au.getAttribute('src'))return;if(tp.tries++<3){const t=tp.au.currentTime||0;setTimeout(()=>{if(!tp.on)return;tp.au.load();tp.au.currentTime=t;tp.au.play().catch(()=>{})},1500*tp.tries)}else{tp.tries=0;tp.au.onended()}};
+tp.au.onplay=tp.au.onpause=()=>tpShow();
+$('#tpPlay').onclick=()=>tp.au.paused?tpResume():tpPause();
+$('#tpStop').onclick=()=>tpStop();
+$('#tpOpen').onclick=()=>mOpenReader(tp.s,tp.kind==='tf'?'tf':'tr');
 
 /* ---------- start ---------- */
 applyLook();renderChips();ps.value=1;syncPick();renderRecChips();renderRList();
