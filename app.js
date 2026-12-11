@@ -733,7 +733,7 @@ function itemHTML(it,have,total,run){
   const pct=total?Math.floor(have/total*1000)/10:0,left=total-have,done=total>0&&left===0;
   const status=run?`Downloading… ${have} of ${total} files`:done?`Complete — all ${total} files saved`:have?`${have} of ${total} files saved · ${left} still to download`:`Not downloaded · ${total} files${it.size?' · '+it.size:''}`;
   const btn=run?`<button class="btn" type="button" data-dlstop>Stop</button>`:
-    done?`<span class="ok">✓ Up to date</span>`:`<button class="btn pri" type="button" data-dlgo="${it.id}"${dl?' disabled':''}>${have?`Download remaining (${left})`:'Download'}</button>`;
+    done?`<span class="ok">✓ Up to date</span>`:`<button class="btn pri" type="button" data-dlgo="${it.id}"${dl?' disabled':''}>${have?`Continue download — ${left} left`:'Download'}</button>`;
   const rm=(have&&!run&&!it.text)?`<button class="btn ghost" type="button" data-dlrm="${it.id}">Remove</button>`:'';
   return `<div class="dlt"><b>${esc(it.title)}</b><span class="pct">${pct}%</span></div>
     <div class="dls">${it.note?esc(it.note)+' ':''}${status}</div>
@@ -761,13 +761,24 @@ async function renderDownloads(){
   $('#dlItems').innerHTML=rows.join('');
   showStorage();
 }
+const RESUME='qiyam.dlResume';let wake=null,lastEnd=0;
+const keepAwake=async on=>{try{if(on&&navigator.wakeLock&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}else if(!on&&wake){await wake.release();wake=null}}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(dl)keepAwake(true);else autoResume()});
+addEventListener('online',()=>autoResume());
+function autoResume(){
+  let id;try{id=localStorage.getItem(RESUME)}catch(e){}
+  if(!id||dl||Date.now()-lastEnd<60000||!navigator.onLine)return;
+  toast('Continuing your download where it stopped…');startDownload(id);
+}
 async function startDownload(id){
   if(dl){toast('A download is already running.');return}
   const it=[SEL,ALL,...ITEMS].find(x=>x.id===id);if(!it)return;
   try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}
   const urls=await it.urls(),have=await savedSet(),todo=urls.filter(u=>!have.has(u));
   try{const e=await navigator.storage.estimate();if(e.quota&&e.usage!=null&&todo.length>200&&e.quota-e.usage<5e8){toast('Your phone is low on storage. Free up space, then try again.');return}}catch(e){}
-  dl={id,stop:false,have:urls.length-todo.length,total:urls.length,fail:0};
+  if(!todo.length){try{localStorage.removeItem(RESUME)}catch(e){};renderDownloads();return}
+  dl={id,stop:false,user:false,have:urls.length-todo.length,total:urls.length,fail:0};
+  try{localStorage.setItem(RESUME,id)}catch(e){};keepAwake(true);
   const box=()=>document.querySelector(`[data-dl="${id}"]`);
   const paint=()=>{const b=box();if(b)b.innerHTML=itemHTML(it,dl.have,dl.total,true);$('#pgTitle').textContent=view==='downloads'?`Downloads · ${Math.floor(dl.have/dl.total*100)}%`:VIEWS[view][1]};
   document.querySelectorAll('[data-dlgo]').forEach(b=>b.disabled=true);paint();
@@ -775,10 +786,11 @@ async function startDownload(id){
   const one=async u=>{ // each file gets up to 4 attempts, streamed straight into storage
     let ok=false;
     for(let k=0;k<4&&!dl.stop&&!ok;k++){
+      while(!navigator.onLine&&!dl.stop)await new Promise(z=>setTimeout(z,2000)); // wait for signal instead of using up tries
       try{const r=await fetch(u,isText(u)?{}:{mode:'cors'});
         if(!r.ok)throw new Error('HTTP '+r.status);
         await (isText(u)?cT:cA).put(u,r);ok=true}
-      catch(e){if(e&&e.name==='QuotaExceededError'){dl.stop=true;toast('Storage is full. Free up space on your phone, then tap Download remaining.');break}
+      catch(e){if(e&&e.name==='QuotaExceededError'){dl.stop=true;toast('Storage is full. Free up space on your phone, then tap Continue download.');break}
         await new Promise(z=>setTimeout(z,1500*(k+1)))}
     }
     if(ok)dl.have++;else if(!dl.stop)dl.fail++;
@@ -786,8 +798,9 @@ async function startDownload(id){
   };
   const q=todo.slice();const work=async()=>{while(q.length&&!dl.stop)await one(q.shift())};
   await Promise.all([work(),work(),work(),work()]);
-  const r=dl;dl=null;$('#pgTitle').textContent=VIEWS[view][1];
-  toast(r.stop?`Stopped at ${Math.floor(r.have/r.total*100)}%. Tap Download remaining to continue.`:r.fail?`${r.fail} file${r.fail===1?'':'s'} could not be saved even after 4 tries — tap Download remaining to fetch just those.`:`${it.title}: 100% saved for offline use.`);
+  const r=dl;dl=null;lastEnd=Date.now();keepAwake(false);$('#pgTitle').textContent=VIEWS[view][1];
+  if(r.user||(!r.stop&&!r.fail)){try{localStorage.removeItem(RESUME)}catch(e){}}
+  toast(r.stop?`Stopped at ${Math.floor(r.have/r.total*100)}%. Tap Continue download to carry on.`:r.fail?`${r.fail} file${r.fail===1?'':'s'} could not be saved even after 4 tries — tap Continue download to fetch just those.`:`${it.title}: 100% saved for offline use.`);
   renderDownloads();
 }
 async function removeItem(id,btn){
@@ -797,7 +810,7 @@ async function removeItem(id,btn){
 }
 $('#viewDownloads').addEventListener('click',e=>{
   const g=e.target.closest('[data-dlgo]');if(g){startDownload(g.dataset.dlgo);return}
-  if(e.target.closest('[data-dlstop]')){if(dl)dl.stop=true;return}
+  if(e.target.closest('[data-dlstop]')){if(dl){dl.stop=true;dl.user=true}return}
   const r=e.target.closest('[data-dlrm]');if(r)removeItem(r.dataset.dlrm,r);
 });
 ['#dlRec','#dlEn','#dlTf'].forEach(id=>$(id).addEventListener('change',()=>{if(!dl)renderDownloads()}));
@@ -817,7 +830,8 @@ $('#dlClear').onclick=async e=>{
   const b=e.currentTarget;
   if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to remove all downloaded audio';setTimeout(()=>{b.dataset.sure='';b.textContent='Remove all downloaded audio'},5000);return}
   b.dataset.sure='';b.textContent='Remove all downloaded audio';
-  if(dl)dl.stop=true;
+  if(dl){dl.stop=true;dl.user=true}
+  try{localStorage.removeItem(RESUME)}catch(e){}
   if(hasCache)await caches.delete(AUDC);toast('Downloaded audio removed. Text stays available offline.');renderDownloads();
 };
 
@@ -829,6 +843,7 @@ if(!applyFocus(start,true))applyFocus('1',true);
 if(synth&&synth.onvoiceschanged!==undefined)synth.onvoiceschanged=()=>{};
 if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){
   const had=!!navigator.serviceWorker.controller;
+  setTimeout(autoResume,4000);
   navigator.serviceWorker.register('sw.js').then(r=>{r.update().catch(()=>{});setInterval(()=>r.update().catch(()=>{}),30*60*1000)}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)showUpdate()});
 }
