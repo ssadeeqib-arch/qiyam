@@ -975,7 +975,7 @@ async function mShow(p,dir){
   img.onload=()=>{if(tok===mTok){img.classList.remove('fade');$('#mMsg').hidden=true}};
   img.onerror=()=>{if(tok===mTok){img.classList.remove('fade');$('#mMsg').hidden=false}};
   img.src=mUrl(p);
-  mApplyLook();const sh=$('#mSheet');requestAnimationFrame(()=>{sh.scrollTop=0;sh.scrollLeft=sh.scrollWidth}); // start at the top right, where the page begins
+  mApplyLook();const sh=$('#mSheet');requestAnimationFrame(()=>{sh.scrollTop=0;sh.scrollLeft=MZ.z>1.01?sh.scrollWidth:0}); // zoomed in: start at the top right, where the page begins
   [p+1,p-1].filter(x=>x>=1&&x<=604).forEach(x=>{const i=new Image();i.src=mUrl(x)}); // ready for the next turn
   let d;try{d=await mData()}catch(e){$('#mSur').textContent='Mushaf';$('#mJuz').textContent=`Page ${p}`;return}
   if(tok!==mTok)return;
@@ -1015,27 +1015,33 @@ function ptDraw(th){ // th: the page's angle in degrees, 0 = lying flat, 180 = t
 }
 async function ptStart(dir){ // dir 1 = next page (finger moves right), -1 = previous page
   if(PT.on||MZ.p+dir<1||MZ.p+dir>604)return false;
+  document.querySelectorAll('.pturn').forEach(x=>x.remove());   // nothing left over from an earlier turn
   let d;try{d=await mData()}catch(e){return false}
-  PT.on=true;PT.dir=dir;PT.from=MZ.p;PT.to=MZ.p+dir;PT.k=dir>0?0:90;
+  if(PT.on)return false;
+  PT.pendingEnd=undefined;PT.on=true;PT.g=null;let ready;PT.ready=new Promise(r=>ready=r);PT.t=Date.now();PT.dir=dir;PT.from=MZ.p;PT.to=MZ.p+dir;PT.k=dir>0?0:90;
   if(dir>0){PT.g=ptBuild(dir);mShow(PT.to)}            // the current page lifts away, the next one waits underneath
   else{const wr=$('#mWrap');const img=new Image();img.src=mUrl(PT.to);try{await img.decode()}catch(e){}
     PT.g=ptBuild(dir);PT.g.front.querySelector('img').src=mUrl(PT.to);PT.g.front.querySelector('.mheads').innerHTML=headsHTML(d,PT.to);
     const fp=d.first&&d.first[PT.to];PT.g.front.style.setProperty('--mar',fp?fp.ar[0]+'/'+fp.ar[1]:'1000/1618')}
-  ptDraw(PT.k);return true;
+  ptDraw(PT.k);ready();
+  if(PT.pendingEnd!==undefined){const d2=PT.pendingEnd;PT.pendingEnd=undefined;ptEnd(d2)}
+  return true;
 }
-function ptMove(th){if(PT.on){PT.k=th;ptDraw(th)}}
-function ptEnd(done){
-  if(!PT.on)return;const target=PT.dir>0?(done?180:0):(done?0:90),start=PT.k,t0=performance.now(),dur=Math.max(170,Math.abs(target-start)*2.6);
+function ptMove(th){if(PT.on&&PT.g){PT.k=th;ptDraw(th)}}
+async function ptEnd(done){
+  if(!PT.on)return;await PT.ready;if(!PT.g){ptClean();return}const target=PT.dir>0?(done?180:0):(done?0:90),start=PT.k,t0=performance.now(),dur=Math.max(170,Math.abs(target-start)*2.6);
   const step=now=>{const u=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-u,3);ptDraw(start+(target-start)*e);if(u<1)return requestAnimationFrame(step);ptFinish(done)};
   requestAnimationFrame(step);
 }
 async function ptFinish(done){
-  const g=PT.g;
-  if(PT.dir>0&&!done)await mShow(PT.from);       // settled back: show the page we started on again
-  if(PT.dir<0&&done)await mShow(PT.to);
-  const img=$('#mImg');try{await img.decode()}catch(e){}
-  g.layer.remove();PT.on=false;
+  try{
+    if(PT.dir>0&&!done)await mShow(PT.from);       // settled back: show the page we started on again
+    if(PT.dir<0&&done)await mShow(PT.to);
+    const img=$('#mImg');await Promise.race([img.decode().catch(()=>{}),new Promise(r=>setTimeout(r,600))]);
+  }finally{ptClean()}
 }
+function ptClean(){document.querySelectorAll('.pturn').forEach(x=>x.remove());PT.on=false;PT.g=null;const sh=$('#mSheet');if(MZ.z<=1.01)sh.scrollLeft=0}
+setInterval(()=>{if(PT.on&&!PT.dragging&&Date.now()-PT.t>5000)ptClean()},1500); // safety net
 function mTurnAnimated(n){ // the Next and Previous buttons turn the page the same way
   if(MZ.mode!=='page'||MZ.z>1.01||matchMedia('(prefers-reduced-motion: reduce)').matches){mShow(MZ.p+n);return}
   ptStart(n).then(ok=>{if(!ok){if(!PT.on&&MZ.p+n>=1&&MZ.p+n<=604)mShow(MZ.p+n);return}ptEnd(true)});
@@ -1044,7 +1050,7 @@ const mTurn=n=>{if(MZ.p+n<1||MZ.p+n>604||PT.on)return;mTurnAnimated(n)};
 $('#mNext').onclick=()=>mTurn(1);$('#mPrev').onclick=()=>mTurn(-1);
 $('#mMark').onclick=()=>{const p=MZ.p,i=MZ.marks.indexOf(p);if(i<0){MZ.marks.push(p);MZ.marks.sort((a,b)=>a-b);toast(`Page ${p} bookmarked.`)}else{MZ.marks.splice(i,1);toast('Bookmark removed.')}store.set('mmarks',MZ.marks);$('#mMark').setAttribute('aria-pressed',i<0)};
 function mApplyLook(){
-  const sh=$('#mSheet');sh.classList.toggle('txt',MZ.mode==='text');
+  const sh=$('#mSheet');sh.classList.toggle('txt',MZ.mode==='text');sh.classList.toggle('z1',MZ.z<=1.01);
   $('#mWrap').style.setProperty('--z',MZ.z);$('#mText').style.setProperty('--mf',MZ.fs+'px');
   document.querySelectorAll('[data-mm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mm===MZ.mode));
 }
@@ -1052,7 +1058,7 @@ function mZoom(z,cx,cy){ // zoom the printed page around a point (default: keep 
   const sh=$('#mSheet');z=Math.min(3,Math.max(1,z));if(Math.abs(z-MZ.z)<.005)return;
   const r=sh.getBoundingClientRect();if(cx==null){cx=r.width/2;cy=r.height/2}
   const fx=(sh.scrollLeft+cx)/sh.scrollWidth,fy=(sh.scrollTop+cy)/sh.scrollHeight;
-  MZ.z=z;$('#mWrap').style.setProperty('--z',z);
+  MZ.z=z;$('#mWrap').style.setProperty('--z',z);sh.classList.toggle('z1',z<=1.01);if(z<=1.01)sh.scrollLeft=0;
   sh.scrollLeft=fx*sh.scrollWidth-cx;sh.scrollTop=fy*sh.scrollHeight-cy;
   clearTimeout(MZ.zt);MZ.zt=setTimeout(()=>store.set('mzoom',+MZ.z.toFixed(2)),400);
 }
@@ -1076,7 +1082,7 @@ document.querySelectorAll('[data-mm]').forEach(b=>b.onclick=()=>{MZ.mode=b.datas
     const t=e.touches[0],dx=t.clientX-x0,dy=t.clientY-y0;
     if(!drag&&!PT.on&&Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.3){
       const dir=dx>0?1:-1;if(MZ.p+dir<1||MZ.p+dir>604)return;
-      drag={dir,ready:false,w:sh.clientWidth,hist:[]};mCtl(false);ptStart(dir).then(ok=>{if(drag)drag.ready=ok;if(!ok)drag=null});
+      drag={dir,ready:false,w:sh.clientWidth,hist:[]};PT.dragging=true;mCtl(false);ptStart(dir).then(ok=>{if(drag)drag.ready=ok;if(!ok)drag=null});
     }
     if(drag){e.preventDefault();const w=drag.w,r=sh.getBoundingClientRect();
       // next: the lifted edge follows the finger; previous: the returning page's edge follows the finger
@@ -1089,8 +1095,8 @@ document.querySelectorAll('[data-mm]').forEach(b=>b.onclick=()=>{MZ.mode=b.datas
     if(pin){if(e.touches.length<2)pin=null;MZ.swiped=Date.now();return}
     if(multi)return;
     if(drag){MZ.swiped=Date.now();const h=drag.hist,v=h.length>1?(h[h.length-1][1]-h[0][1])/Math.max(1,h[h.length-1][0]-h[0][0]):0;
-      const done=(drag.k||0)>0.33||v*drag.dir>0.45;const dd=drag;drag=null;
-      const fin=()=>{if(PT.on)ptEnd(done)};if(dd.ready)fin();else setTimeout(fin,120);return}
+      const done=(drag.k||0)>0.33||v*drag.dir>0.45;const dd=drag;drag=null;PT.dragging=false;PT.t=Date.now();
+      if(PT.on)ptEnd(done);else PT.pendingEnd=done;return}
     const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;
     const atEdge=MZ.mode==='text'||MZ.z<=1.01||(dx>0?sh.scrollLeft<=1:sh.scrollLeft>=sh.scrollWidth-sh.clientWidth-1);
     if(atEdge&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5&&Date.now()-t0<800){MZ.swiped=Date.now();mCtl(false);mTurn(dx>0?1:-1)}
