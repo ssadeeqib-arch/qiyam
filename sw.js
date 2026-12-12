@@ -1,5 +1,5 @@
 // Qiyam service worker: the app, the Quran text and tafsir you open, and any audio you download work offline.
-const SHELL = 'qiyam-shell-v22';
+const SHELL = 'qiyam-shell-v23';
 const DATA = 'qiyam-data-v1';
 const AUDIO = 'qiyam-audio-v1';
 const MUSHAF = 'qiyam-mushaf-v1';

@@ -283,7 +283,7 @@ let vpOn=null;
 function setPlayIcon(){heroIcon();syncBars();$('#bPlay').innerHTML=playing?ICON.pause:ICON.play;$('#bPlay').setAttribute('aria-label',playing?'Pause':'Play');
   const nb=playing?document.querySelector(`#v${curVerse()} .vplay`):null;
   if(vpOn&&vpOn!==nb)vpOn.innerHTML=ICON.play;if(nb&&nb!==vpOn)nb.innerHTML=ICON.pause;vpOn=nb;
-  if('mediaSession' in navigator)navigator.mediaSession.playbackState=playing?'playing':'paused'}
+  if('mediaSession' in navigator)navigator.mediaSession.playbackState=playing?'playing':'paused';try{keepAwakeAudio()}catch(e){}}
 function unlock(){if(synth&&!unlocked){try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u)}catch(e){}unlocked=true}}
 function runStep(){
   clearTimeout(timer);const tok=++ptok,st=steps[idx];
@@ -342,6 +342,7 @@ function healer(el,{active,onGiveUp}){
 const auHeal=healer(au,{active:()=>playing&&!!au.getAttribute('src'),onGiveUp:()=>{pause();toast('The connection could not be restored. Tap play to try again — you will continue from this verse.')}});
 let manual=null;
 function resetManual(){if(manual){manual.reset();manual=null}}
+au.addEventListener('timeupdate',()=>{if(seg&&playing&&!au.paused&&au.currentTime>=seg.end){const t=seg.tok;seg=null;au.pause();advance(t)}});
 au.addEventListener('ended',()=>{if(manual&&manual.tok===ptok){resetManual();return}seg=null;advance(ptok)});
 au.addEventListener('error',()=>{
   if(manual&&manual.tok===ptok){const m=manual;manual=null;m.fallback();return}
@@ -652,7 +653,7 @@ function setPlayIconR(){
   const p=ra.paused;
   $('#rPlayBtn').innerHTML=p?ICON.play:ICON.pause;$('#rPlayBtn').setAttribute('aria-label',p?'Play':'Pause');
   $('#rmPlay').innerHTML=p?ICON.play:ICON.pause;$('#rmPlay').setAttribute('aria-label',p?'Play':'Pause');
-  $('#disc').classList.toggle('spin',!p);
+  $('#disc').classList.toggle('spin',!p);try{keepAwakeAudio()}catch(e){}
   if('mediaSession' in navigator&&!playing)navigator.mediaSession.playbackState=p?'paused':'playing';
   syncBars();
 }
@@ -1198,7 +1199,7 @@ function tpPrev(){const it=tp.q[tp.i];if(it&&it.url&&tp.au.currentTime>3){tp.au.
 function tpStop(){if(!tp.on)return;tp.on=false;tpHalt();tp.au.removeAttribute('src');tp.au.load();const o=tp.owner;tp.owner=null;if(o&&o.reset)o.reset();tpShow()}
 function tpPos(){const b=$('#tpBar');if(b)b.classList.toggle('insheet',!!document.querySelector('.sheet.on'))}
 function tpShow(){
-  const b=$('#tpBar');b.hidden=!tp.on;tpPos();
+  const b=$('#tpBar');b.hidden=!tp.on;tpPos();try{keepAwakeAudio()}catch(e){}
   document.querySelectorAll('[data-tpk].now').forEach(x=>x.classList.remove('now'));
   if(!tp.on){mrBtns();return}
   const it=tp.q[tp.i],pz=tpIsPaused();
@@ -1234,6 +1235,26 @@ $('#tpStop').onclick=()=>tpStop();
 $('#tpOpen').onclick=()=>{const it=tp.q[tp.i];if(it&&it.s&&!tp.owner)mOpenReader(it.s,it.kind==='tf'?'tf':'tr')};
 
 window.QiyamDL={ALL,ITEMS,SEL,isText,isPage,savedSet,renderDownloads}; // used by the app's automated checks
+
+/* ---------- keep playing with the screen locked ----------
+   Between two recordings (the end of a surah, the gap between verses, a verse repeat) no sound is playing for a moment,
+   and Android then lets the app fall asleep, so the next recording only starts when the phone is unlocked.
+   A very quiet companion track (far below hearing, -67 dB) plays underneath while you listen, so the app never
+   counts as silent and moves straight on to the next surah or verse. It stops whenever you pause or stop. */
+const keeper=(()=>{
+  const sr=8000,n=sr*2,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+  const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.round((Math.random()*2-1)*14),true);
+  const el=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'})));el.loop=true;el.preload='auto';return el;
+})();
+function keepAwakeAudio(){
+  let want=false;try{want=playing||rWant||(tp.on&&!tpIsPaused())}catch(e){want=playing||rWant}
+  if(want&&keeper.paused)keeper.play().catch(()=>{});else if(!want&&!keeper.paused)keeper.pause();
+}
+setInterval(keepAwakeAudio,4000);
+window.QiyamT={keeper,ra,get rs(){return rs}}; // used by the app's automated checks
 /* ---------- start ---------- */
 applyLook();renderChips();ps.value=1;syncPick();renderRecChips();renderRList();
 let start=store.get('focus','1');
