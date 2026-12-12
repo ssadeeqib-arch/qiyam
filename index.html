@@ -155,9 +155,16 @@ body.hide .v .arT{cursor:pointer}
     <button class="plan" id="planChip" type="button"><svg class="ico" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 01-3 3H3"/></svg><span id="planTxt">Straight through · then stop</span></button>
     <div class="hacts">
       <button class="go" id="heroPlay" type="button"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><span>Play</span></button>
-      <button id="chgBtn" type="button">Change verses</button>
+      <button id="chgBtn" type="button">+ Add verses</button>
       <button id="saveBtn" type="button">Save</button>
     </div>
+  </section>
+  <section class="card flist" aria-labelledby="flh">
+    <div class="flhead"><h2 id="flh">My focus list</h2><span class="flcount" id="flCount"></span>
+      <button class="btn pri" id="flAll" type="button" hidden>▶ Play whole list</button></div>
+    <div id="flRows"></div>
+    <div class="flfoot"><button class="btn" id="flAdd" type="button">+ Add verses</button><button class="btn ghost" id="flClear" type="button" hidden>Clear list</button></div>
+    <p class="hint flhint">Tap a part to see it below. Tap <b>▶</b> to recite only that part — it repeats as your listening plan says (for example, Repeat until I stop). <b>Play whole list</b> recites every part in order.</p>
   </section>
   <h2 class="sec">Quick picks</h2>
   <div class="chips" id="chips"></div>
@@ -444,11 +451,11 @@ body.hide .v .arT{cursor:pointer}
 </style>
 <div class="sheet" id="pickSheet" role="dialog" aria-modal="true" aria-labelledby="fh">
   <div class="box">
-    <div class="sh"><h2 id="fh">Choose verses to focus on</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+    <div class="sh"><h2 id="fh">Add verses to your focus list</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
     <p class="hint">Type references: <b>2:255</b> · <b>2:284-286</b> · <b>67</b> · <b>Kahf 1-10</b> · <b>112-114</b>, several separated by commas.</p>
     <form class="qrow" id="qform">
       <input id="q" autocomplete="off" spellcheck="false" aria-label="Verses to focus on" placeholder="e.g. 2:255, 2:285-286">
-      <button class="btn pri" type="submit">Focus</button>
+      <button class="btn pri" type="submit">Add</button>
     </form>
     <p class="err" id="err" role="alert"></p>
     <div class="shsub">Or pick a surah and verses</div>
@@ -457,7 +464,7 @@ body.hide .v .arT{cursor:pointer}
       <label>From verse<input id="pf" type="number" min="1" inputmode="numeric"></label>
       <label>To verse<input id="pt" type="number" min="1" inputmode="numeric"></label>
     </div>
-    <div class="pickbtns"><button class="btn pri" id="pset" type="button">Focus on these</button><button class="btn" id="padd" type="button">Add to current focus</button></div>
+    <div class="pickbtns"><button class="btn pri" id="pset" type="button">Add to my list</button><button class="btn" id="padd" type="button">Add and play now</button></div>
     <div class="shsub">Suggested</div>
     <div class="chips" id="sheetChips"></div>
   </div>
@@ -714,6 +721,32 @@ body.reading .msheet.first .mwrap{background:var(--ptex) 0 0/256px 256px,var(--m
 .pback{position:absolute;inset:0;transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden;background:linear-gradient(to left,rgba(0,0,0,.12),transparent 30%),var(--ptex) 0 0/256px 256px,var(--mbg);box-shadow:inset 0 0 30px rgba(0,0,0,.08)}
 .pshade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to left,rgba(40,30,10,.0),rgba(40,30,10,.25) 40%,rgba(255,255,255,.18) 85%,rgba(40,30,10,.3));opacity:0;backface-visibility:hidden}
 .pcast{position:absolute;top:0;bottom:0;right:0;width:0;background:linear-gradient(to left,rgba(20,15,5,.35),transparent);opacity:0}
+/* the focus list */
+.flist{padding:16px 16px 12px}
+.flhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.flhead h2{margin:0;font:700 20px/1.3 Amiri,serif;flex:none}
+.flcount{flex:1;color:var(--mute);font-size:13.5px;font-weight:600}
+.flhead .btn{min-height:42px;padding:0 14px;font-size:14px}
+#flAll.on{box-shadow:0 0 0 3px color-mix(in srgb,var(--deep) 30%,transparent)}
+.flrow{display:flex;align-items:center;gap:4px;padding:6px 0;border-top:1px solid var(--line)}
+.flrow:first-child{border-top:0}
+.flrow.cur{background:var(--hl);border-radius:12px;padding-left:4px;padding-right:4px}
+.flpick{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:none;text-align:left;padding:6px 2px;color:var(--ink);min-height:48px}
+.flpick .n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--line);color:var(--mute);font-weight:700;font-size:13px}
+.flrow.on .flpick .n{background:var(--deep);color:#fff}
+.flpick .t{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.flpick .t b{font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.flpick .t span{font-size:12.5px;color:var(--mute)}
+.flb{flex:none;width:36px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px;display:grid;place-items:center}
+.flb:disabled{opacity:.3}
+.flb.pl{width:44px;height:44px;border-radius:50%;background:var(--deep);border-color:var(--deep);color:#fff}
+.flb.pl .ico{width:18px;height:18px}
+.flb.x{color:#b42318}
+.flempty{color:var(--mute);font-size:15px;line-height:1.55;margin:6px 0 8px}
+.flfoot{display:flex;gap:8px;margin-top:10px}
+.flfoot .btn{min-height:46px;flex:1}
+.flfoot .ghost{flex:none}
+.flhint{margin:10px 0 0;font-size:13px}
 /* full-screen reading: the page uses the whole screen; tap it for the controls */
 body.reading{overflow:hidden}
 body.reading .top{display:none}
@@ -875,6 +908,6 @@ body{padding-bottom:calc(var(--pbh,64px) + 24px + env(safe-area-inset-bottom))}
 .brand .pg{color:rgba(255,255,255,.82)}
 .surahHead .ar{color:var(--deep)}
 </style>
-<script src="app.js?v=28"></script>
+<script src="app.js?v=29"></script>
 </body>
 </html>

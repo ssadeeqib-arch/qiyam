@@ -156,6 +156,7 @@ const ICON={
 let renderTok=0;
 async function render(){
   const tok=++renderTok,list=$('#list');
+  if(!focus.length){list.innerHTML='';summary();return}
   list.innerHTML='<p class="msg">Loading verses…</p>';
   const ss=[...new Set(focus.map(r=>r[0]))];
   try{const ds=await Promise.all(ss.map(loadSurah));ss.forEach((s,i)=>meta[s]=ds[i])}
@@ -180,7 +181,8 @@ async function render(){
   summary();
 }
 function summary(){
-  $('#ftitle').textContent=describe(focus)||'—';
+  if(!focus.length){$('#ftitle').textContent='Nothing chosen yet';$('#fsub').textContent='Tap “Add verses” to build your focus list.';$('#fmeter').style.width='0';return}
+  $('#ftitle').textContent=FL.items.length>1&&FL.active==='all'?`Whole list · ${FL.items.length} parts`:(describe(focus)||'—');
   const n=focus.length,d=focus.filter(([s,a])=>mem[s+':'+a]).length;
   $('#fsub').textContent=`${n} verse${n===1?'':'s'} · ${d} memorised`;
   $('#fmeter').style.width=(n?d/n*100:0)+'%';
@@ -205,13 +207,14 @@ function setTafsirAll(){
 }
 
 /* ---------- focus ---------- */
-function applyFocus(q,quiet){
+function applyFocus(q,quiet,keepList){
   const {refs,errs}=parseFocus(q);
   if(errs.length){$('#err').textContent=`I could not read: ${errs.join(', ')}. Use forms like 2:255, 2:1-5, 67 or Mulk.`;if(!refs.length)return false}else $('#err').textContent='';
   if(!refs.length){$('#err').textContent='Please enter at least one verse.';return false}
   if(refs.length>1500){$('#err').textContent='That is more than 1,500 verses. To recite the whole Quran, tap “Whole Quran — recite onward” below.';return false}
   stop();
-  focus=refs;focusQ=q.trim();$('#q').value=focusQ;store.set('focus',focusQ);
+  focus=refs;focusQ=q.trim();$('#q').value='';store.set('focus',focusQ);
+  if(!keepList){FL.items=flParts(focusQ);FL.active='all';flSave()}flRender();
   try{history.replaceState(null,'','#f='+encodeURIComponent(focusQ))}catch(e){}
   steps=[];idx=0;round=0;status();
   render();
@@ -501,7 +504,7 @@ document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{cfg.theme=b.dat
 $('#sMinus').onclick=()=>$('#aMinus').click();$('#sPlus').onclick=()=>$('#aPlus').click();$('#sEn').onclick=()=>$('#tEn').click();
 $('#planChip').onclick=()=>{setView('home');$('#panel').classList.add('on');$('#bSet').setAttribute('aria-expanded','true');syncBars()};
 function play0(){if(playing)return;play()}
-$('#heroPlay').onclick=()=>playing?pause():play();
+$('#heroPlay').onclick=()=>{if(!focus.length){openPicker();return}playing?pause():play()};
 function heroIcon(){const b=$('#heroPlay');if(!b)return;b.innerHTML=(playing?ICON.pause:ICON.play)+`<span>${playing?'Pause':'Play'}</span>`}
 $('#bPlay').onclick=()=>playing?pause():play();
 $('#bPrev').onclick=()=>jump(-1);$('#bNext').onclick=()=>jump(1);
@@ -524,16 +527,18 @@ $('#list').addEventListener('click',e=>{
 });
 $('#list').addEventListener('toggle',e=>{if(e.target.matches('.tf')&&e.target.open)fillTafsir(e.target.closest('.v'))},true);
 
-$('#qform').onsubmit=e=>{e.preventDefault();applyFocus($('#q').value)};
+$('#qform').onsubmit=e=>{e.preventDefault();flAdd($('#q').value)};
 const ps=$('#ps');ps.innerHTML=S.map((x,i)=>`<option value="${i+1}">${i+1}. ${esc(x.n)} (${x.c})</option>`).join('');
 const syncPick=()=>{const c=S[ps.value-1].c;$('#pf').max=c;$('#pt').max=c;$('#pf').value=1;$('#pt').value=c};
 ps.onchange=syncPick;
 const pickQ=()=>{const s=+ps.value,c=S[s-1].c;let f=Math.max(1,Math.min(c,+$('#pf').value||1)),t=Math.max(f,Math.min(c,+$('#pt').value||c));return f===1&&t===c?String(s):`${s}:${f}${t>f?'-'+t:''}`};
-$('#pset').onclick=()=>applyFocus(pickQ());
-$('#padd').onclick=()=>applyFocus(focusQ?focusQ+', '+pickQ():pickQ());
+$('#pset').onclick=()=>flAdd(pickQ());
+$('#padd').onclick=()=>flAdd(pickQ(),true);
 function pickFromChip(q,play){
   if(q.dataset.endmode){cfg.end=q.dataset.endmode;cfg.reps=1;cfg.chain=false;save();syncPlan();toast('Recitation will continue surah after surah until you stop it.')}
-  if(applyFocus(q.dataset.q||q.dataset.play)&&play)setTimeout(()=>play0(),300);
+  const qq=q.dataset.q||q.dataset.play;
+  if(q.dataset.endmode||q.closest('#suggest,#groups')){if(applyFocus(qq)&&play)setTimeout(()=>play0(),300);return}
+  flAdd(qq,play,true);
 }
 ['#chips','#sheetChips','#suggest','#groups'].forEach(sel=>$(sel).addEventListener('click',e=>{
   const pl=e.target.closest('[data-play]');if(pl){pickFromChip(pl,true);return}
@@ -553,7 +558,8 @@ function openSheet(id){closeSheets();$(id).classList.add('on');document.body.sty
 function closeSheets(){document.querySelectorAll('.sheet.on').forEach(x=>x.classList.remove('on'));document.body.style.overflow='';try{tpPos()}catch(e){}}
 document.querySelectorAll('.sheet').forEach(sh=>sh.addEventListener('click',e=>{if(e.target===sh||e.target.closest('[data-close]'))closeSheets()}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheets()});
-$('#chgBtn').onclick=()=>{openSheet('#pickSheet');setTimeout(()=>$('#q').focus(),50)};
+$('#chgBtn').onclick=()=>openPicker();
+function openPicker(){$('#err').textContent='';$('#q').value='';openSheet('#pickSheet');setTimeout(()=>$('#q').focus(),50)}
 $('#saveBtn').onclick=()=>{
   if(!focusQ){toast('Choose some verses first.');return}
   $('#savename').value=describe(focus);
@@ -1132,7 +1138,7 @@ document.addEventListener('keydown',e=>{if(view!=='mushaf'||document.querySelect
 async function mPageFocus(listen){
   let d;try{d=await mData()}catch(e){toast('Connect to the internet once to load the page index.');return}
   const q=rangeQ(pageRange(d,MZ.p));
-  if(!applyFocus(q,true))return;
+  flAdd(q,false,true);if(!focus.length)return;
   if(listen){setView('mushaf');MZ.follow=true;play()}
 }
 $('#mListen').onclick=()=>mPageFocus(true);
@@ -1356,11 +1362,66 @@ addEventListener('focus',()=>setTimeout(tryResume,300));
 watchInterruptions(au,()=>playing,'Recitation');
 watchInterruptions(ra,()=>rWant,'Quran Radio');
 watchInterruptions(tp.au,()=>tp.on&&!tp.userPaused,'Listening');
+
+/* ---------- the focus list: your own playlist of verses ----------
+   Add surahs, verses or ranges; play the whole list straight through, or tap ▶ on one part to recite just that one,
+   repeated as your listening plan says. */
+const FL={items:store.get('flist',null),active:store.get('factive','all')};
+function flParts(q){return String(q||'').split(',').map(x=>x.trim()).filter(x=>x&&parseFocus(x).refs.length)}
+function flSave(){store.set('flist',FL.items);store.set('factive',FL.active)}
+function flQ(which){return which==='all'?FL.items.join(', '):FL.items[which]}
+function flActivate(which,playNow){
+  if(!FL.items.length){stop();focus=[];focusQ='';store.set('focus','');FL.active='all';flSave();flRender();render();return}
+  if(which!=='all'&&!(which>=0&&which<FL.items.length))which='all';
+  FL.active=which;flSave();
+  if(!applyFocus(flQ(which),true,true))return;
+  if(playNow)setTimeout(()=>play0(),250);
+}
+function flAdd(q,playNow,select){
+  const parts=flParts(q);
+  if(!parts.length){$('#err').textContent='I could not read that. Use forms like 2:255, 2:1-5, 67 or Mulk.';return}
+  if(parts.reduce((n,x)=>n+parseFocus(x).refs.length,0)+FL.items.reduce((n,x)=>n+parseFocus(x).refs.length,0)>1500){$('#err').textContent='The list would pass 1,500 verses. Remove something first.';return}
+  let first=-1;parts.forEach(x=>{let i=FL.items.indexOf(x);if(i<0){FL.items.push(x);i=FL.items.length-1}if(first<0)first=i});
+  closeSheets();
+  if(playNow||select){flActivate(first,playNow);toast(playNow?`Playing ${describe(parseFocus(parts[0]).refs)}.`:'Added to your focus list.')}
+  else{flActivate(FL.items.length===parts.length?'all':FL.active);toast(parts.length>1?`${parts.length} parts added to your focus list.`:'Added to your focus list.')}
+}
+function flRender(){
+  const box=$('#flRows');if(!box)return;
+  const n=FL.items.length;$('#flCount').textContent=n?`${n} part${n>1?'s':''}`:'';
+  $('#flAll').hidden=n<2;$('#flClear').hidden=!n;
+  $('#flAll').classList.toggle('on',FL.active==='all'&&n>1);
+  box.innerHTML=n?FL.items.map((q,i)=>{const r=parseFocus(q).refs,on=FL.active===i||(FL.active==='all'&&n>1);
+    return `<div class="flrow${FL.active===i?' cur':''}${on?' on':''}" data-fi="${i}">
+      <button class="flpick" type="button" data-flsel="${i}"><span class="n">${i+1}</span><span class="t"><b>${esc(describe(r))}</b><span>${r.length} verse${r.length>1?'s':''}${FL.active===i?' · selected':''}</span></span></button>
+      <button class="flb pl" type="button" data-flplay="${i}" aria-label="Play only this part">${ICON.play}</button>
+      <button class="flb" type="button" data-flup="${i}" aria-label="Move up"${i===0?' disabled':''}>↑</button>
+      <button class="flb" type="button" data-fldn="${i}" aria-label="Move down"${i===n-1?' disabled':''}>↓</button>
+      <button class="flb x" type="button" data-flrm="${i}" aria-label="Remove from the list">✕</button></div>`}).join('')
+    :'<p class="flempty">Your list is empty. Tap <b>Add verses</b> to choose a surah, a single verse or a range, such as Al-Mulk, 2:255 or 18:1-10.</p>';
+}
+$('#flRows').addEventListener('click',e=>{
+  const g=(k)=>{const b=e.target.closest(`[data-${k}]`);return b?+b.dataset[k]:null};
+  let i;
+  if((i=g('flplay'))!==null){flActivate(i,true);return}
+  if((i=g('flsel'))!==null){flActivate(i,false);window.scrollTo({top:0,behavior:'smooth'});return}
+  if((i=g('flrm'))!==null){const was=FL.active;FL.items.splice(i,1);
+    FL.active=was==='all'?'all':was===i?'all':was>i?was-1:was;flActivate(FL.items.length?FL.active:'all');toast('Removed from your list.');return}
+  const mv=(i,d)=>{const j=i+d;[FL.items[i],FL.items[j]]=[FL.items[j],FL.items[i]];if(FL.active===i)FL.active=j;else if(FL.active===j)FL.active=i;flSave();flActivate(FL.active)};
+  if((i=g('flup'))!==null&&i>0){mv(i,-1);return}
+  if((i=g('fldn'))!==null&&i<FL.items.length-1){mv(i,1);return}
+});
+$('#flAll').onclick=()=>flActivate('all',true);
+$('#flAdd').onclick=()=>openPicker();
+$('#flClear').onclick=()=>{if(!confirm('Clear your whole focus list?'))return;FL.items=[];flActivate('all');toast('Your focus list is clear. Tap Add verses to start a new one.')};
 /* ---------- start ---------- */
 applyLook();renderChips();ps.value=1;syncPick();renderRecChips();renderRList();
 let start=store.get('focus','1');
 const hm=location.hash.match(/^#f=(.+)$/);if(hm){try{start=decodeURIComponent(hm[1])}catch(e){}}
-if(!applyFocus(start,true))applyFocus('1',true);
+const fromList=Array.isArray(FL.items)&&FL.items.length&&(!hm||start.trim()===flQ(FL.active)||FL.items.includes(start.trim()));
+if(hm&&!fromList){if(!applyFocus(start,true))applyFocus('1',true)}
+else if(Array.isArray(FL.items)){FL.items=FL.items.filter(x=>parseFocus(x).refs.length);flActivate(FL.active)}
+else if(!applyFocus(start,true))applyFocus('1',true);
 if(synth&&synth.onvoiceschanged!==undefined)synth.onvoiceschanged=()=>{};
 if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){
   const had=!!navigator.serviceWorker.controller;
