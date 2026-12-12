@@ -401,7 +401,7 @@ function chunks(t){ // one sentence at a time, long sentences broken at commas
   for(const para of t.split(/\n+/)){
     const parts=para.replace(/\s+/g,' ').match(/[^.!?؟۔]+[.!?؟۔]*["”')]*\s*/g)||[];
     for(let p of parts){p=p.trim();if(!/[\p{L}]/u.test(p))continue;
-      while(p.length>320){let cut=Math.max(p.lastIndexOf(', ',280),p.lastIndexOf('; ',280));if(cut<100)cut=p.lastIndexOf(' ',280);out.push(p.slice(0,cut+1));p=p.slice(cut+1).trim()}
+      while(p.length>320){let cut=Math.max(p.lastIndexOf(', ',280),p.lastIndexOf('; ',280));if(cut<100)cut=p.lastIndexOf(' ',280);if(cut<1)cut=280;out.push(p.slice(0,cut+1));p=p.slice(cut+1).trim()}
       out.push(p)}
   }
   return out;
@@ -1418,8 +1418,9 @@ $('#flAdd').onclick=()=>openPicker();
 $('#flClear').onclick=()=>{if(!confirm('Clear your whole focus list?'))return;FL.items=[];flActivate('all');toast('Your focus list is clear. Tap Add verses to start a new one.')};
 
 /* ---------- app version: shown in Settings, and announced once after each update ---------- */
-const APP_VERSION={n:32,date:'12 December 2026'};
+const APP_VERSION={n:33,date:'12 December 2026'};
 const NEWS=[
+  [33,'12 Dec 2026','Qiyam opens instantly from your phone, even when mobile data is weak or slow. Updates still arrive on their own and the app restarts into them.'],
   [32,'12 Dec 2026','Downloads made simple: one status and one button (Download / All saved), an Offline check that lists exactly what is on the phone, and saved files are found more reliably without the internet.'],
   [31,'12 Dec 2026','App version and “What’s new” in Settings, with a button to check for updates.'],
   [30,'12 Dec 2026','My focus list on the Focus page: add, reorder, remove or clear parts; play the whole list or one part on repeat.'],

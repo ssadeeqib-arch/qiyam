@@ -1,5 +1,5 @@
 // Qiyam service worker: the app, the Quran text and tafsir you open, and any audio you download work offline.
-const SHELL = 'qiyam-shell-v32';
+const SHELL = 'qiyam-shell-v33';
 const DATA = 'qiyam-data-v1';
 const AUDIO = 'qiyam-audio-v1';
 const MUSHAF = 'qiyam-mushaf-v1';
@@ -74,21 +74,33 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open(DATA).then(async c => {
       const hit = await c.match(req, { ignoreVary: true });
       if (hit) return hit;
-      const res = await fetch(req);
+      const net = fetch(req);
+      const res = url.hostname === 'fonts.googleapis.com'
+        ? await Promise.race([net, new Promise(ok => setTimeout(() => ok(new Response('', { headers: { 'Content-Type': 'text/css' } })), 3000))])
+        : await net;
       if (res.ok || res.type === 'opaque') c.put(req, res.clone());
       return res;
     }));
     return;
   }
 
-  // The app and its index files: network first so updates arrive, saved copy when offline.
+  // The app itself opens from the copy saved on the phone, instantly, with or without a signal.
+  // New versions arrive as a whole new service worker (all files saved together, so versions never mix);
+  // the app then restarts itself into the new version.
   if (url.origin === self.location.origin) {
-    // the app's own pages and code: always ask the server for the newest copy (bypassing the phone's web cache)
-    const fresh = req.mode === 'navigate' || /\.(html|js|json|webmanifest)$/.test(url.pathname) || url.pathname.endsWith('/');
-    e.respondWith((fresh ? fetch(url.href, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(req)).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(url.pathname.includes('/audio/') ? DATA : SHELL).then(c => c.put(req, copy)); }
-      return res;
-    }).catch(async () => (await caches.match(req, { ignoreSearch: true, ignoreVary: true })) ||
-      (req.mode === 'navigate' ? caches.match('index.html', { ignoreSearch: true, ignoreVary: true }) : Response.error())));
+    e.respondWith((async () => {
+      const shell = await caches.open(SHELL);
+      const hit = req.mode === 'navigate'
+        ? await shell.match('index.html', { ignoreSearch: true, ignoreVary: true })
+        : (await shell.match(req, { ignoreSearch: true, ignoreVary: true })) || (await caches.match(req, { ignoreSearch: true, ignoreVary: true }));
+      if (hit) return hit;
+      try {
+        const res = await fetch(req);
+        if (res.ok) { const copy = res.clone(); caches.open(url.pathname.includes('/audio/') ? DATA : SHELL).then(c => c.put(req, copy)); }
+        return res;
+      } catch (err) {
+        return (req.mode === 'navigate' && await caches.match('index.html', { ignoreSearch: true, ignoreVary: true })) || Response.error();
+      }
+    })());
   }
 });
