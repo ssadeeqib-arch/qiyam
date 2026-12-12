@@ -330,7 +330,9 @@ function healer(el,{active,onGiveUp}){
     if(busy||!active())return;
     if(tries>=4){tries=0;onGiveUp();return}
     tries++;busy=true;const pos=el.currentTime||0,src=el.getAttribute('src');
-    toast(navigator.onLine?'Connection interrupted — reconnecting…':'You seem to be offline — trying again…');
+    if(!navigator.onLine){const u=el.currentSrc||el.src;caches.match(u,{ignoreVary:true,ignoreSearch:true}).then(h=>{
+      if(h)toast('Reconnecting…');else toast('This recording is not saved on your phone, and there is no internet. Open Downloads to save everything.')}).catch(()=>{})}
+    else toast('Connection interrupted — reconnecting…');
     setTimeout(()=>{busy=false;if(!active()||el.getAttribute('src')!==src)return;lastMove=Date.now();
       el.addEventListener('loadedmetadata',()=>{try{el.currentTime=pos}catch(e){}el.play().catch(()=>{})},{once:true});
       el.load();},1500*tries);
@@ -854,14 +856,14 @@ async function renderDownloads2(){
   const rows=[];
   for(const it of [SEL,ALL,...ITEMS]){
     const urls=await it.urls();dlState[it.id]={urls};
-    const n=urls.filter(u=>have.has(u)).length;
+    const n=urls.filter(u=>have.has(u)).length;dlState[it.id].n=n;
     const run=dl&&dl.id===it.id;
     const html=itemHTML(it,run?dl.have:n,urls.length,run);
     if(it.id==='sel'||it.id==='all'){const box=document.querySelector(`[data-dl=${it.id}]`);box.innerHTML=html;box.classList.toggle('done',n===urls.length&&urls.length>0)}
     else rows.push(`<div class="dli${n===urls.length?' done':''}" data-dl="${it.id}">${html}</div>`);
   }
   $('#dlItems').innerHTML=rows.join('');
-  showStorage();
+  showStorage();offRender();offStorage();
 }
 const RESUME='qiyam.dlResume';let wake=null,lastEnd=0;
 const keepAwake=async on=>{try{if(on&&navigator.wakeLock&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}else if(!on&&wake){await wake.release();wake=null}}catch(e){}};
@@ -882,7 +884,7 @@ async function startDownload(id){
   dl={id,stop:false,user:false,have:urls.length-todo.length,total:urls.length,fail:0};
   try{localStorage.setItem(RESUME,id)}catch(e){};keepAwake(true);
   const box=()=>document.querySelector(`[data-dl="${id}"]`);
-  const paint=()=>{const b=box();if(b)b.innerHTML=itemHTML(it,dl.have,dl.total,true);$('#pgTitle').textContent=view==='downloads'?`Downloads · ${Math.floor(dl.have/dl.total*100)}%`:VIEWS[view][1]};
+  const paint=()=>{const b=box();if(b)b.innerHTML=itemHTML(it,dl.have,dl.total,true);offRender();$('#pgTitle').textContent=view==='downloads'?`Downloads · ${Math.floor(dl.have/dl.total*100)}%`:VIEWS[view][1]};
   document.querySelectorAll('[data-dlgo]').forEach(b=>b.disabled=true);paint();
   const cA=await caches.open(AUDC),cT=await caches.open('qiyam-data-v1'),cM=await caches.open('qiyam-mushaf-v1');
   const one=async u=>{ // each file gets up to 4 attempts, streamed straight into storage
@@ -1416,8 +1418,9 @@ $('#flAdd').onclick=()=>openPicker();
 $('#flClear').onclick=()=>{if(!confirm('Clear your whole focus list?'))return;FL.items=[];flActivate('all');toast('Your focus list is clear. Tap Add verses to start a new one.')};
 
 /* ---------- app version: shown in Settings, and announced once after each update ---------- */
-const APP_VERSION={n:31,date:'12 December 2026'};
+const APP_VERSION={n:32,date:'12 December 2026'};
 const NEWS=[
+  [32,'12 Dec 2026','Downloads made simple: one status and one button (Download / All saved), an Offline check that lists exactly what is on the phone, and saved files are found more reliably without the internet.'],
   [31,'12 Dec 2026','App version and “What’s new” in Settings, with a button to check for updates.'],
   [30,'12 Dec 2026','My focus list on the Focus page: add, reorder, remove or clear parts; play the whole list or one part on repeat.'],
   [29,'12 Dec 2026','Mushaf page turns can no longer leave the page out of line.'],
@@ -1443,6 +1446,53 @@ $('#verCheck').onclick=async()=>{
       navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!playing&&ra.paused&&!dl)location.reload();else showUpdate()},{once:true})}
     else st.textContent=navigator.onLine?`You have the newest version (${APP_VERSION.n}).`:'You are offline. Connect to the internet to check.';
   }catch(e){st.textContent=navigator.onLine?'Could not reach the update server. Try again shortly.':'You are offline. Connect to the internet to check.'}
+};
+
+/* ---------- Offline: one status, one button ---------- */
+function offRender(){
+  const st=$('#offStat');if(!st)return;
+  const A=dlState.all||{},tot=(A.urls||[]).length,run=dl&&dl.id==='all',busy=dl&&dl.id!=='all';
+  const have=run?dl.have:(A.n||0),miss=Math.max(0,tot-have),pc=tot?have/tot*100:0;
+  $('#offBar').style.width=pc.toFixed(1)+'%';
+  const go=$('#offGo'),set=(cls,icon,head,det)=>{st.className='offstat '+cls;$('#offIcon').textContent=icon;$('#offHead').textContent=head;$('#offDet').textContent=det};
+  if(!tot){set('','…','Checking what is on your phone…','');go.disabled=true;go.textContent='Please wait…';return}
+  if(run){set('run',Math.floor(pc)+'%',`Downloading… ${have.toLocaleString()} of ${tot.toLocaleString()} files`,'Keep Qiyam open. If it is interrupted, it carries on by itself next time.');go.disabled=false;go.textContent='Stop';go.dataset.act='stop';return}
+  if(busy){set('run','…','Another download is running','Wait for it to finish, or stop it under More download options.');go.disabled=true;go.textContent='Please wait…';return}
+  if(!miss){set('ok','✓','Everything is on your phone','Qiyam works fully without the internet: all reciters, the Mushaf, translation and tafsir.');go.disabled=true;go.textContent='✓ All saved';go.dataset.act='';return}
+  const first=!have;
+  set('need','!',first?'Nothing saved for offline use yet':`${miss.toLocaleString()} file${miss>1?'s':''} missing`,first?'Download once and Qiyam works without the internet.':`${Math.floor(pc)}% is on your phone. ${miss<=40?'New content or a few missing files — ':''}download to complete it.`);
+  go.disabled=!navigator.onLine;go.dataset.act='go';
+  go.textContent=navigator.onLine?(first?'Download everything for offline use':`Download the ${miss.toLocaleString()} missing file${miss>1?'s':''}`):'Connect to the internet to download';
+}
+$('#offGo').onclick=()=>{const a2=$('#offGo').dataset.act;if(a2==='stop'){if(dl){dl.stop=true;dl.user=true}}else if(a2==='go')startDownload('all')};
+addEventListener('online',()=>offRender());addEventListener('offline',()=>offRender());
+async function offStorage(){
+  try{const e=await navigator.storage.estimate(),pr=navigator.storage.persisted?await navigator.storage.persisted():false;
+    $('#offStor').innerHTML=`${gb(e.usage||0)} saved on this phone · ${pr?'<span class="good">protected ✓</span>':'<span class="bad">not protected</span><button type="button" id="offProt">Protect</button>'}`;
+    const b=$('#offProt');if(b)b.onclick=()=>storProtect(true).then(offStorage);
+  }catch(x){}
+}
+/* the offline check: exactly what is and isn't on the phone, and whether the app can find it */
+$('#offChkGo').onclick=async()=>{
+  const out=$('#offRep');out.textContent='Checking…';const L=[];
+  try{
+    const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
+    L.push(`Qiyam version ${APP_VERSION.n} · offline helper ${reg&&reg.active?'running':'NOT running'}${navigator.serviceWorker&&navigator.serviceWorker.controller?'':' (not in control of this page)'}`);
+    const pr=navigator.storage&&navigator.storage.persisted?await navigator.storage.persisted():false,e=navigator.storage?await navigator.storage.estimate():{};
+    L.push(`Storage: ${gb(e.usage||0)} used · ${pr?'protected':'NOT protected'}`);
+    const keys=(await caches.keys()).filter(k=>k.startsWith('qiyam-'));
+    for(const k of keys){const n=(await (await caches.open(k)).keys()).length;L.push(`  ${k}: ${n.toLocaleString()} files`)}
+    const have=await savedSet();haveCache=have;
+    L.push('');L.push('By item:');
+    for(const it of ITEMS){const urls=await it.urls(),n=urls.filter(u=>have.has(u)).length;L.push(`  ${n===urls.length?'✓':'✗'} ${it.title}: ${n} of ${urls.length}`)}
+    L.push('');L.push('Can the app find saved files?');
+    const samples=[abs(mUrl(562)),abs(mUrl(1)),RECITERS[1].surah+'021.mp3',RECITERS[0].surah+'021.mp3',AUDIO+'Alafasy_128kbps/021001.mp3',abs(NARR+'en/021001.mp3')];
+    for(const u of samples){
+      const plain=await caches.match(u),loose=plain||await caches.match(u,{ignoreVary:true,ignoreSearch:true});
+      L.push(`  ${plain?'✓ found':loose?'⚠ found only loosely':'✗ not saved'} — ${u.replace(/^https?:\/\//,'').slice(0,70)}`);
+    }
+  }catch(x){L.push('The check stopped: '+(x&&x.message||x))}
+  out.textContent=L.join('\n');
 };
 /* ---------- start ---------- */
 applyLook();renderChips();ps.value=1;syncPick();renderRecChips();renderRList();

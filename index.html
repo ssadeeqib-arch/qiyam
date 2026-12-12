@@ -367,15 +367,22 @@ body.hide .v .arT{cursor:pointer}
   </div>
 </section>
 <section class="view wrap" id="viewDownloads" hidden aria-labelledby="offh">
+<div class="card offmain" id="offMain">
+  <h2 id="offh">Offline</h2>
+  <div class="offstat" id="offStat"><span class="oi" id="offIcon">…</span><div><b id="offHead">Checking what is on your phone…</b><span id="offDet"></span></div></div>
+  <div class="offbar" aria-hidden="true"><i id="offBar"></i></div>
+  <button class="btn pri offgo" id="offGo" type="button" disabled>Please wait…</button>
+  <p class="offstor" id="offStor"></p>
+  <p class="lost" id="lostNote" hidden></p>
+</div>
+<details class="card offmore"><summary>More download options</summary>
 <div class="card offline" id="offline">
-  <h2 id="offh">Downloads</h2>
-  <p class="hint">Each item shows how much is already saved on this phone. Completed items are never downloaded again, and an interrupted download picks up where it stopped. If something new is added later (for example more tafsir narration), the item drops below 100% and shows what is left to fetch.</p>
   <div class="stor" id="storBox" aria-live="polite">
     <h3>Storage on this phone</h3>
     <p id="storUse">Checking…</p>
     <p id="storProt"></p>
     <button class="btn" id="storBtn" type="button" hidden>Protect my downloads</button>
-    <p class="lost" id="lostNote" hidden></p>
+    
   </div>
   <p class="okline" id="okApp"><i>✓</i><span>The app itself works offline.</span></p>
   <p class="okline wait" id="okText"><i>…</i><span>Saving the full Quran text and Sahih International translation…</span></p>
@@ -386,7 +393,7 @@ body.hide .v .arT{cursor:pointer}
     <label class="ckrow"><input type="checkbox" id="dlTf" checked> <span id="dlTfL">Tafsir text and narration</span></label>
     <div class="dli" data-dl="sel"></div>
   </div>
-  <div class="dlgrp">
+  <div class="dlgrp" hidden>
     <h3>Download everything</h3>
     <p class="hint" style="margin-bottom:4px">One tap saves the whole app for offline use, over Wi-Fi or mobile data. The screen stays on while it downloads. If the download is interrupted, it continues by itself when you reopen Qiyam, or tap Continue download.</p>
     <div class="dli" data-dl="all"></div>
@@ -398,6 +405,12 @@ body.hide .v .arT{cursor:pointer}
   </div>
   <div class="dlrow"><button class="btn ghost" id="dlClear" type="button">Remove all downloaded audio</button></div>
 </div>
+</details>
+<details class="card offmore" id="offChk"><summary>Offline check</summary>
+  <p class="hint">Checks, file by file, that Qiyam can play and show everything without the internet, and says exactly what is missing.</p>
+  <button class="btn" id="offChkGo" type="button">Run the offline check</button>
+  <pre class="offrep" id="offRep"></pre>
+</details>
 </section>
 
 <!-- ============ SETTINGS ============ -->
@@ -756,6 +769,29 @@ body.reading .msheet.first .mwrap{background:var(--ptex) 0 0/256px 256px,var(--m
 .flfoot .btn{min-height:46px;flex:1}
 .flfoot .ghost{flex:none}
 .flhint{margin:10px 0 0;font-size:13px}
+/* Offline: one clear status and one button */
+.offmain{padding:18px 18px 16px}
+.offmain h2{margin:0 0 12px;font:700 22px/1.3 Amiri,serif}
+.offstat{display:flex;gap:14px;align-items:center}
+.offstat .oi{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:800;background:var(--line);color:var(--mute)}
+.offstat.ok .oi{background:var(--c-dl);color:#fff}
+.offstat.need .oi{background:#f5b301;color:#3a2a00}
+.offstat.run .oi{background:var(--c-focus);color:#fff;font-size:15px}
+.offstat b{display:block;font-size:18px;line-height:1.35}
+.offstat span{display:block;color:var(--mute);font-size:14.5px;line-height:1.45;margin-top:2px}
+.offbar{height:10px;border-radius:10px;background:var(--line);overflow:hidden;margin:16px 0 14px}
+.offbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--c-dl),var(--c-mushaf));transition:width .3s}
+.offgo{width:100%;min-height:54px;font-size:17px}
+.offgo:disabled{opacity:.75}
+.offstor{margin:12px 0 0;font-size:14px;color:var(--mute)}
+.offstor .good{color:var(--c-dl);font-weight:700}.offstor .bad{color:#c2410c;font-weight:700}
+.offstor button{margin-left:6px;border:0;background:none;color:var(--c-dl);font-weight:700;text-decoration:underline;padding:0}
+.offmore{margin-top:14px;padding:14px 16px}
+.offmore>summary{font-weight:700;font-size:16px;cursor:pointer;color:var(--deep);list-style:none}
+.offmore>summary::before{content:"▸ "}.offmore[open]>summary::before{content:"▾ "}
+.offmore .card.offline{box-shadow:none;border:0;padding:8px 0 0;margin:0}
+.offrep{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,monospace;background:var(--bg);border-radius:12px;padding:10px;margin:10px 0 0;max-height:420px;overflow:auto}
+.offrep:empty{display:none}
 /* full-screen reading: the page uses the whole screen; tap it for the controls */
 body.reading{overflow:hidden}
 body.reading .top{display:none}
@@ -917,6 +953,6 @@ body{padding-bottom:calc(var(--pbh,64px) + 24px + env(safe-area-inset-bottom))}
 .brand .pg{color:rgba(255,255,255,.82)}
 .surahHead .ar{color:var(--deep)}
 </style>
-<script src="app.js?v=31"></script>
+<script src="app.js?v=32"></script>
 </body>
 </html>

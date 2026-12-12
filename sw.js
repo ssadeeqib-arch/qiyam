@@ -1,5 +1,5 @@
 // Qiyam service worker: the app, the Quran text and tafsir you open, and any audio you download work offline.
-const SHELL = 'qiyam-shell-v31';
+const SHELL = 'qiyam-shell-v32';
 const DATA = 'qiyam-data-v1';
 const AUDIO = 'qiyam-audio-v1';
 const MUSHAF = 'qiyam-mushaf-v1';
@@ -20,13 +20,13 @@ self.addEventListener('activate', e => {
 // even for a 60 MB surah. The last few files used are kept at hand.
 const recent = new Map();
 let audioCache = null;
-const audioStore = () => audioCache || (audioCache = caches.open(AUDIO));
+const audioStore = () => caches.open(AUDIO);
 async function audioResponse(req, url) {
   const range = req.headers.get('range');
   let blob = recent.get(url);
   if (blob) { recent.delete(url); recent.set(url, blob); }
   else {
-    const hit = await (await audioStore()).match(url);
+    const hit = await (await audioStore()).match(url, { ignoreVary: true });
     if (!hit) return fetch(req);
     if (!range || hit.type === 'opaque' || hit.status !== 200) return hit;
     blob = await hit.blob();
@@ -59,7 +59,7 @@ self.addEventListener('fetch', e => {
   // Mushaf pages never change: saved copy first; each page you open is kept for offline reading.
   if (url.origin === self.location.origin && /\/mushaf\/\d{3}\.webp$/.test(url.pathname)) {
     e.respondWith(caches.open(MUSHAF).then(async c => {
-      const hit = await c.match(url.href, { ignoreSearch: true });
+      const hit = await c.match(url.href, { ignoreSearch: true, ignoreVary: true });
       if (hit) return hit;
       const res = await fetch(req);
       if (res.ok) c.put(url.href, res.clone());
@@ -72,7 +72,7 @@ self.addEventListener('fetch', e => {
   if (url.hostname === 'api.alquran.cloud' || url.hostname === 'cdn.jsdelivr.net' ||
       url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     e.respondWith(caches.open(DATA).then(async c => {
-      const hit = await c.match(req);
+      const hit = await c.match(req, { ignoreVary: true });
       if (hit) return hit;
       const res = await fetch(req);
       if (res.ok || res.type === 'opaque') c.put(req, res.clone());
@@ -88,7 +88,7 @@ self.addEventListener('fetch', e => {
     e.respondWith((fresh ? fetch(url.href, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(req)).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(url.pathname.includes('/audio/') ? DATA : SHELL).then(c => c.put(req, copy)); }
       return res;
-    }).catch(async () => (await caches.match(req, { ignoreSearch: true })) ||
-      (req.mode === 'navigate' ? caches.match('index.html', { ignoreSearch: true }) : Response.error())));
+    }).catch(async () => (await caches.match(req, { ignoreSearch: true, ignoreVary: true })) ||
+      (req.mode === 'navigate' ? caches.match('index.html', { ignoreSearch: true, ignoreVary: true }) : Response.error())));
   }
 });
