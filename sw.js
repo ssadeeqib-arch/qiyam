@@ -1,12 +1,12 @@
 // Qiyam service worker: the app, the Quran text and tafsir you open, and any audio you download work offline.
-const SHELL = 'qiyam-shell-v21';
+const SHELL = 'qiyam-shell-v22';
 const DATA = 'qiyam-data-v1';
 const AUDIO = 'qiyam-audio-v1';
 const MUSHAF = 'qiyam-mushaf-v1';
 const FILES = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'qiyam-ring-48.png', 'qiyam-ring-192.png', 'qiyam-ring-512.png', 'data/mushaf.json'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -83,7 +83,9 @@ self.addEventListener('fetch', e => {
 
   // The app and its index files: network first so updates arrive, saved copy when offline.
   if (url.origin === self.location.origin) {
-    e.respondWith(fetch(req).then(res => {
+    // the app's own pages and code: always ask the server for the newest copy (bypassing the phone's web cache)
+    const fresh = req.mode === 'navigate' || /\.(html|js|json|webmanifest)$/.test(url.pathname) || url.pathname.endsWith('/');
+    e.respondWith((fresh ? fetch(url.href, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(req)).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(url.pathname.includes('/audio/') ? DATA : SHELL).then(c => c.put(req, copy)); }
       return res;
     }).catch(async () => (await caches.match(req, { ignoreSearch: true })) ||

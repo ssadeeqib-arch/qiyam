@@ -792,8 +792,33 @@ function itemHTML(it,have,total,run){
   return `<div class="dlt"><b>${esc(it.title)}</b><span class="pct">${pct}%</span></div>
     <div class="dls">${it.note?esc(it.note)+' ':''}${status}</div>
     <div class="bar2" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(it.title)}"><i style="width:${pct}%"></i></div>
-    <div class="dlb">${btn}${rm}</div>`;
+    <div class="dlb">${btn}${rm}</div>
+    ${have&&!run&&it.id!=='sel'?`<details class="dlmore" data-dlmore="${it.id}"><summary>See what is saved</summary><div class="dlgrid"></div></details>`:''}`;
 }
+let haveCache=new Set();
+function dlGroup(u){ // which surah (or Mushaf page) a saved file belongs to
+  let m;
+  if((m=/\/mushaf\/(\d{3})\.webp$/.exec(u)))return {k:'p',n:+m[1]};
+  if((m=/\/(\d{3})(\d{3})\.mp3$/.exec(u)))return {k:'s',n:+m[1]};
+  if((m=/\/(\d{3})_\d{3}\.mp3$/.exec(u)))return {k:'s',n:+m[1]};
+  if((m=/\/(\d{3})\.(mp3|json)$/.exec(u)))return {k:'s',n:+m[1]};
+  if((m=/\/(\d{1,3})\.json$/.exec(u)))return {k:'s',n:+m[1]};
+  return null;
+}
+async function dlDetails(box,id){
+  const urls=(dlState[id]||{}).urls||[],g=new Map(),pages=[];
+  urls.forEach(u=>{const x=dlGroup(u);if(!x)return;if(x.k==='p'){pages.push([x.n,haveCache.has(u)]);return}const v=g.get(x.n)||[0,0];v[1]++;if(haveCache.has(u))v[0]++;g.set(x.n,v)});
+  let h='';
+  if(g.size){h+='<p class="dlkey"><i class="c2"></i>saved <i class="c1"></i>partly saved <i class="c0"></i>not yet — numbers are surahs</p><div class="cells">'+
+    [...g.entries()].sort((x,y)=>x[0]-y[0]).map(([s,[n,t]])=>`<span class="cell c${n===t?2:n?1:0}" title="${esc(S[s-1].n)}: ${n} of ${t}">${s}</span>`).join('')+'</div>';
+    const miss=[...g.entries()].filter(([s,[n,t]])=>n<t).map(([s])=>S[s-1].n);
+    h+=`<p class="dlsum">${miss.length?`Still to save: ${miss.length>12?miss.slice(0,12).join(', ')+` and ${miss.length-12} more`:miss.join(', ')}.`:'Every surah is fully saved.'}</p>`}
+  if(pages.length){let d=null;try{d=await mData()}catch(e){}
+    const by=new Map();pages.forEach(([p,ok])=>{const j=d?juzOf(d,p):Math.ceil(p/20.2);const v=by.get(j)||[0,0];v[1]++;if(ok)v[0]++;by.set(j,v)});
+    h+='<p class="dlkey"><i class="c2"></i>saved <i class="c1"></i>partly saved <i class="c0"></i>not yet — numbers are Juz</p><div class="cells">'+[...by.entries()].sort((x,y)=>x[0]-y[0]).map(([j,[n,t]])=>`<span class="cell c${n===t?2:n?1:0}" title="Juz ${j}: ${n} of ${t} pages">${j}</span>`).join('')+'</div>'}
+  box.innerHTML=h||'<p class="dlsum">Nothing to list.</p>';
+}
+document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('[data-dlmore]')&&d.open)dlDetails(d.querySelector('.dlgrid'),d.dataset.dlmore)},true);
 const SEL={id:'sel',title:'Saved on this phone',note:'',size:'',urls:selUrls};
 const ALL={id:'all',title:'Everything for offline use',note:'All three reciters for Radio and Focus, the translation audio, the Ibn Kathir narration, the tafsir text and all 604 Mushaf pages.',size:'about 5.6 GB',
   urls:async()=>{const u=new Set();for(const it of ITEMS)(await it.urls()).forEach(x=>u.add(x));return [...u]}};
@@ -802,7 +827,16 @@ const isPage=u=>/\/mushaf\/\d{3}\.webp$/.test(u);
 let dlState={};
 async function renderDownloads(){
   if(!hasCache){$('#dlItems').innerHTML='<p class="hint">This browser cannot save files for offline use.</p>';return}
-  const have=await savedSet();
+  try{await renderDownloads2()}catch(e){
+    $('#dlItems').innerHTML=`<p class="hint">Qiyam could not read what is saved on this phone (${esc(String(e&&e.message||e))}). <button class="btn" type="button" id="dlRetry">Check again</button></p>`;
+    const r=$('#dlRetry');if(r)r.onclick=()=>renderDownloads();
+  }
+}
+async function renderDownloads2(){
+  const wait='<p class="dlwait">Checking what is saved on this phone…</p>';
+  if(!$('#dlItems').innerHTML.trim())$('#dlItems').innerHTML=wait;
+  ['sel','all'].forEach(id=>{const b=document.querySelector(`[data-dl=${id}]`);if(b&&!b.innerHTML.trim())b.innerHTML=wait});
+  const have=await savedSet();haveCache=have;
   try{const prev=store.get('savedCount',null),rm=store.get('userRemoved',0);
     if(prev&&prev.n-have.size>200&&rm<prev.t){store.set('lostNote',{n:prev.n-have.size,since:prev.t,at:Date.now()})}
     if(!dl)store.set('savedCount',{n:have.size,t:Date.now()});
@@ -898,7 +932,7 @@ $('#dlClear').onclick=async e=>{
 };
 
 /* ---------- Mushaf: the standard 604-page Madinah Mushaf ---------- */
-const MZ={p:Math.min(604,Math.max(1,+store.get('mpage',1)||1)),d:null,marks:store.get('mmarks',[]),tab:'s',follow:false,z:Math.min(3,Math.max(1,+store.get('mzoom',1)||1)),fs:Math.min(60,Math.max(22,+store.get('mfont',34)||34)),mode:store.get('mmode','page')==='text'?'text':'page',cur:null};
+const MZ={fav:store.get('mfav',[]),p:Math.min(604,Math.max(1,+store.get('mpage',1)||1)),d:null,marks:store.get('mmarks',[]),tab:'s',follow:false,z:Math.min(3,Math.max(1,+store.get('mzoom',1)||1)),fs:Math.min(60,Math.max(22,+store.get('mfont',34)||34)),mode:store.get('mmode','page')==='text'?'text':'page',cur:null};
 const arD=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const JUZ_AR=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر','الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر','التاسع عشر','العشرون','الحادي والعشرون','الثاني والعشرون','الثالث والعشرون','الرابع والعشرون','الخامس والعشرون','السادس والعشرون','السابع والعشرون','الثامن والعشرون','التاسع والعشرون','الثلاثون'];
 const mUrl=p=>'mushaf/'+p3(p)+'.webp';
@@ -1039,10 +1073,11 @@ async function mRenderList(){
   document.querySelectorAll('[data-mt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mt===MZ.tab));
   let d;try{d=await mData()}catch(e){box.innerHTML='<p class="mempty">The index needs the internet the first time. Please connect and try again.</p>';return}
   const norm=x=>x.toLowerCase().replace(/[^a-z0-9]/g,'');
-  if(MZ.tab==='s'){
+  if(MZ.tab==='s'||MZ.tab==='f'){
     const cur=pageRange(d,MZ.p).s1;
-    const rows=S.map((x,i)=>({k:i+1,x})).filter(({k,x})=>!f||String(k)===f||norm(x.n).includes(norm(f))||d.names[k-1].includes(f));
-    box.innerHTML=rows.length?rows.map(({k,x})=>`<button class="mrow${k===cur?' cur':''}" type="button" data-ms="${k}" aria-expanded="false"><span class="n">${k}</span><span class="t"><b>${esc(x.n)}</b><span>${x.c} verses</span></span><span class="a" lang="ar">${esc(d.names[k-1])}</span><span class="pgn">p. ${d.surahPage[k-1]}</span></button>`).join(''):'<p class="mempty">No surah matches. Try a number from 1 to 114, or a page like “p 293”.</p>';
+    if(MZ.tab==='f'&&!MZ.fav.length){box.innerHTML='<p class="mempty">No favourites yet. In Surahs, tap a surah and choose “Add to favourites”. Your favourites then wait for you here.</p>';return}
+    const rows=S.map((x,i)=>({k:i+1,x})).filter(({k})=>MZ.tab!=='f'||MZ.fav.includes(k)).filter(({k,x})=>!f||String(k)===f||norm(x.n).includes(norm(f))||d.names[k-1].includes(f));
+    box.innerHTML=rows.length?rows.map(({k,x})=>`<button class="mrow${k===cur?' cur':''}" type="button" data-ms="${k}" aria-expanded="false"><span class="n">${k}</span><span class="t"><b>${MZ.fav.includes(k)?'<span class="fstar" aria-label="Favourite">★</span> ':''}${esc(x.n)}</b><span>${x.c} verses</span></span><span class="a" lang="ar">${esc(d.names[k-1])}</span><span class="pgn">p. ${d.surahPage[k-1]}</span></button>`).join(''):'<p class="mempty">No surah matches. Try a number from 1 to 114, or a page like “p 293”.</p>';
   }else if(MZ.tab==='j'){
     const cj=juzOf(d,MZ.p);
     box.innerHTML=d.juz.map((p,i)=>{const [s,a]=d.pages[p-1];return `<button class="mrow${i+1===cj?' cur':''}" type="button" data-mp="${p}"><span class="n">${i+1}</span><span class="t"><b>Juz ${i+1}</b><span>Begins in ${esc(S[s-1].n)}</span></span><span class="a" lang="ar">${JUZ_AR[i]}</span><span class="pgn">p. ${p}</span></button>`}).join('');
@@ -1051,20 +1086,21 @@ async function mRenderList(){
   }
   const c=box.querySelector('.cur');if(c&&!f)c.scrollIntoView({block:'center'});
 }
-$('#mIdx').onclick=()=>{$('#mFind').value='';openSheet('#mSheetIdx');mRenderList()};
+$('#mIdx').onclick=()=>{$('#mFind').value='';if(MZ.fav.length&&MZ.tab!=='f'&&!MZ.tabSet)MZ.tab='f';openSheet('#mSheetIdx');mRenderList()};
 $('#mGo').onclick=()=>{$('#mFind').value='';MZ.tab='s';openSheet('#mSheetIdx');mRenderList();setTimeout(()=>$('#mFind').focus(),60)};
-document.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{MZ.tab=b.dataset.mt;mRenderList()});
-$('#mFind').addEventListener('input',()=>{if(MZ.tab!=='s')MZ.tab='s';mRenderList()});
+document.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{MZ.tab=b.dataset.mt;MZ.tabSet=true;mRenderList()});
+$('#mFind').addEventListener('input',()=>{if(MZ.tab!=='s'&&MZ.tab!=='f')MZ.tab='s';mRenderList()});
 $('#mList').addEventListener('click',async e=>{
   const o=e.target.closest('[data-mo]');
   if(o){const s=+o.dataset.s,k=o.dataset.mo;
     if(k==='open'){const d=await mData();closeSheets();mShow(d.surahPage[s-1])}
     else if(k==='tr')mOpenReader(s,'tr');else if(k==='tf')mOpenReader(s,'tf');
+    else if(k==='fav'){const i=MZ.fav.indexOf(s);if(i<0){MZ.fav.push(s);MZ.fav.sort((x,y)=>x-y);toast(`${S[s-1].n} added to favourites.`)}else{MZ.fav.splice(i,1);toast(`${S[s-1].n} removed from favourites.`)}store.set('mfav',MZ.fav);mRenderList();return}
     else if(k==='listen'){mOpenReader(s,'tr');tpStart(trQueue(s,1),0,'Sahih International · English only')}
     return}
   const ms=e.target.closest('[data-ms]');
   if(ms){const open=ms.getAttribute('aria-expanded')==='true';document.querySelectorAll('#mList .mopts').forEach(x=>x.remove());document.querySelectorAll('#mList [data-ms]').forEach(x=>x.setAttribute('aria-expanded','false'));
-    if(!open){const s=+ms.dataset.ms;ms.setAttribute('aria-expanded','true');ms.insertAdjacentHTML('afterend',`<div class="mopts"><button class="btn pri" type="button" data-mo="open" data-s="${s}">Open in Mushaf</button><button class="btn" type="button" data-mo="tr" data-s="${s}">Full translation</button><button class="btn" type="button" data-mo="tf" data-s="${s}">Full tafsir</button><button class="btn" type="button" data-mo="listen" data-s="${s}"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>Listen to translation</button></div>`)}
+    if(!open){const s=+ms.dataset.ms;ms.setAttribute('aria-expanded','true');ms.insertAdjacentHTML('afterend',`<div class="mopts"><button class="btn pri" type="button" data-mo="open" data-s="${s}">Open in Mushaf</button><button class="btn" type="button" data-mo="tr" data-s="${s}">Full translation</button><button class="btn" type="button" data-mo="tf" data-s="${s}">Full tafsir</button><button class="btn" type="button" data-mo="listen" data-s="${s}"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>Listen to translation</button><button class="btn mofav" type="button" data-mo="fav" data-s="${s}">${MZ.fav.includes(s)?'★ Remove from favourites':'☆ Add to favourites'}</button></div>`)}
     return}
   const r=e.target.closest('[data-mp]');if(r){closeSheets();mShow(+r.dataset.mp);window.scrollTo({top:0})}
 });
@@ -1197,6 +1233,7 @@ $('#tpFwd').onclick=()=>{const it=tp.q[tp.i];if(it&&it.url)tp.au.currentTime=Mat
 $('#tpStop').onclick=()=>tpStop();
 $('#tpOpen').onclick=()=>{const it=tp.q[tp.i];if(it&&it.s&&!tp.owner)mOpenReader(it.s,it.kind==='tf'?'tf':'tr')};
 
+window.QiyamDL={ALL,ITEMS,SEL,isText,isPage,savedSet,renderDownloads}; // used by the app's automated checks
 /* ---------- start ---------- */
 applyLook();renderChips();ps.value=1;syncPick();renderRecChips();renderRList();
 let start=store.get('focus','1');
@@ -1206,9 +1243,13 @@ if(synth&&synth.onvoiceschanged!==undefined)synth.onvoiceschanged=()=>{};
 if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){
   const had=!!navigator.serviceWorker.controller;
   setTimeout(autoResume,4000);
-  navigator.serviceWorker.register('sw.js').then(r=>{r.update().catch(()=>{});setInterval(()=>r.update().catch(()=>{}),30*60*1000)}).catch(()=>{});
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)showUpdate()});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});setInterval(()=>r.update().catch(()=>{}),30*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wakeT=Date.now();r.update().catch(()=>{})}})}).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had)return;
+    // a fresh start or a return to the app: load the new version straight away, unless something is playing or downloading
+    const idle=!playing&&ra.paused&&!dl&&!(typeof tp!=='undefined'&&tp.on);
+    if(idle&&Date.now()-wakeT<30000)location.reload();else showUpdate()});
 }
+let wakeT=Date.now();
 function showUpdate(){
   if(document.getElementById('updBar'))return;
   const b=document.createElement('button');b.id='updBar';b.type='button';b.className='updbar';
