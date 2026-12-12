@@ -1,5 +1,5 @@
 // Qiyam service worker: the app, the Quran text and tafsir you open, and any audio you download work offline.
-const SHELL = 'qiyam-shell-v34';
+const SHELL = 'qiyam-shell-v35';
 const DATA = 'qiyam-data-v1';
 const AUDIO = 'qiyam-audio-v1';
 const MUSHAF = 'qiyam-mushaf-v1';
@@ -11,7 +11,9 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(
-    keys.filter(k => ![SHELL, DATA, AUDIO, MUSHAF].includes(k)).map(k => caches.delete(k))
+    // Only old copies of the app's own code are ever removed. Downloaded recitations, Mushaf pages,
+    // translation and tafsir are never touched by an update, whatever their name.
+    keys.filter(k => k.startsWith('qiyam-shell-') && k !== SHELL).map(k => caches.delete(k))
   )).then(() => self.clients.claim()));
 });
 

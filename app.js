@@ -877,8 +877,9 @@ function autoResume(){
 async function startDownload(id){
   if(dl){toast('A download is already running.');return}
   const it=[SEL,ALL,...ITEMS].find(x=>x.id===id);if(!it)return;
-  try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}
+  let prot=false;try{if(navigator.storage&&navigator.storage.persist)prot=(await navigator.storage.persisted())||(await navigator.storage.persist())}catch(e){}
   const urls=await it.urls(),have=await savedSet(),todo=urls.filter(u=>!have.has(u));
+  if(!prot&&todo.length>200&&!confirm('Chrome has not protected Qiyam’s storage on this phone yet.\n\nWithout protection, Chrome may delete downloads when the phone runs low on space.\n\nDownload anyway?'))return;
   try{const e=await navigator.storage.estimate();if(e.quota&&e.usage!=null&&todo.length>200&&e.quota-e.usage<5e8){toast('Your phone is low on storage. Free up space, then try again.');return}}catch(e){}
   if(!todo.length){try{localStorage.removeItem(RESUME)}catch(e){};renderDownloads();return}
   dl={id,stop:false,user:false,have:urls.length-todo.length,total:urls.length,fail:0};
@@ -1418,8 +1419,9 @@ $('#flAdd').onclick=()=>openPicker();
 $('#flClear').onclick=()=>{if(!confirm('Clear your whole focus list?'))return;FL.items=[];flActivate('all');toast('Your focus list is clear. Tap Add verses to start a new one.')};
 
 /* ---------- app version: shown in Settings, and announced once after each update ---------- */
-const APP_VERSION={n:34,date:'12 December 2026'};
+const APP_VERSION={n:35,date:'12 December 2026'};
 const NEWS=[
+  [35,'12 Dec 2026','Downloads safeguarded: app updates can never remove saved recitations, Mushaf pages, translation or tafsir; large downloads check that Chrome’s protection is on first.'],
   [34,'12 Dec 2026','Clearer wording on the Downloads screen.'],
   [33,'12 Dec 2026','Qiyam opens instantly from your phone, even when mobile data is weak or slow. Updates still arrive on their own and the app restarts into them.'],
   [32,'12 Dec 2026','Downloads made simple: one status and one button (Download / All saved), an Offline check that lists exactly what is on the phone, and saved files are found more reliably without the internet.'],
@@ -1470,7 +1472,7 @@ $('#offGo').onclick=()=>{const a2=$('#offGo').dataset.act;if(a2==='stop'){if(dl)
 addEventListener('online',()=>offRender());addEventListener('offline',()=>offRender());
 async function offStorage(){
   try{const e=await navigator.storage.estimate(),pr=navigator.storage.persisted?await navigator.storage.persisted():false;
-    $('#offStor').innerHTML=`${gb(e.usage||0)} saved on this phone · ${pr?'<span class="good">protected ✓</span>':'<span class="bad">not protected</span><button type="button" id="offProt">Protect</button>'}`;
+    $('#offStor').innerHTML=`${gb(e.usage||0)} saved on this phone · ${pr?'<span class="good">protected ✓</span><br><small>Chrome will not clear these to free space. Only clearing Chrome’s data, clearing Qiyam’s site storage or uninstalling Qiyam would remove them.</small>':'<span class="bad">not protected</span><button type="button" id="offProt">Protect</button>'}`;
     const b=$('#offProt');if(b)b.onclick=()=>storProtect(true).then(offStorage);
   }catch(x){}
 }
