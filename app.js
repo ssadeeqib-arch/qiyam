@@ -1243,7 +1243,7 @@ const mmss=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+String
 function tpStart(q,i,sub,owner){
   if(!q||!q.length){toast('Nothing to play here.');return}
   if(playing)pause();if(!ra.paused)rPause();tpHalt();
-  tp.q=q;tp.i=i||0;tp.sub=sub||'';tp.owner=owner||null;tp.on=true;tpItem();
+  tp.q=q;tp.i=i||0;tp.sub=sub||'';tp.owner=owner||null;tp.on=true;tp.userPaused=false;tpItem();
 }
 function tpHalt(){tp.stok++;tp.au.pause();if(synth)synth.cancel()}
 function tpItem(){
@@ -1260,8 +1260,8 @@ function tpSpeak(){
     u.onend=u.onerror=()=>{if(tok!==tp.stok)return;tp.ci++;tpShow();go()};synth.speak(u)};
   setTimeout(go,80);
 }
-function tpPause(){const it=tp.q[tp.i];if(!it)return;if(it.url)tp.au.pause();else{tp.paused=true;tp.stok++;synth.cancel()}tpShow()}
-function tpResume(){const it=tp.q[tp.i];if(!it)return;if(playing)pause();if(!ra.paused)rPause();if(it.url)tp.au.play().catch(()=>{});else{tp.paused=false;tpSpeak()}tpShow()}
+function tpPause(){const it=tp.q[tp.i];if(!it)return;tp.userPaused=true;if(it.url)tp.au.pause();else{tp.paused=true;tp.stok++;synth.cancel()}tpShow()}
+function tpResume(){const it=tp.q[tp.i];if(!it)return;tp.userPaused=false;if(playing)pause();if(!ra.paused)rPause();if(it.url)tp.au.play().catch(()=>{});else{tp.paused=false;tpSpeak()}tpShow()}
 function tpNext(){if(tp.i<tp.q.length-1){tp.i++;tpItem()}else{const it=tp.q[tp.i];toast(it&&it.kind==='tr'?'Translation complete.':'Tafsir complete.');tpStop()}}
 function tpPrev(){const it=tp.q[tp.i];if(it&&it.url&&tp.au.currentTime>3){tp.au.currentTime=0;return}if(it&&!it.url&&tp.ci>0){tp.ci=0;tp.paused=false;tpSpeak();tpShow();return}if(tp.i>0){tp.i--;tpItem()}else if(it&&it.url)tp.au.currentTime=0}
 function tpStop(){if(!tp.on)return;tp.on=false;tpHalt();tp.au.removeAttribute('src');tp.au.load();const o=tp.owner;tp.owner=null;if(o&&o.reset)o.reset();tpShow()}
@@ -1323,6 +1323,33 @@ function keepAwakeAudio(){
 }
 setInterval(keepAwakeAudio,4000);
 window.QiyamT={keeper,ra,mShow,get rs(){return rs}}; // used by the app's automated checks
+
+/* ---------- carry on after a phone call ----------
+   When a call (or another app) takes over the sound, Android pauses Qiyam. If you had not paused it yourself,
+   Qiyam notices, waits for the call to end, and carries on from exactly where it stopped. */
+const resume={list:[]};
+function watchInterruptions(el,wants,label){
+  const own=el.pause.bind(el);el.pause=()=>{el._self=Date.now();own()};   // pauses Qiyam makes itself are not interruptions
+  el.addEventListener('pause',()=>{
+    if(el.ended||Date.now()-(el._self||0)<600||!wants())return;
+    el._cut=Date.now();
+  });
+  el.addEventListener('playing',()=>{if(el._cut){el._cut=0}});
+  resume.list.push({el,wants,label});
+}
+function tryResume(){
+  for(const r of resume.list){
+    const el=r.el;if(!el._cut)continue;
+    if(!r.wants()||Date.now()-el._cut>45*60*1000){el._cut=0;continue}   // you paused meanwhile, or it has been a long time
+    if(el.paused&&el.getAttribute('src'))el.play().then(()=>{if(r.label)toast(`${r.label} continues.`)}).catch(()=>{});
+  }
+}
+setInterval(tryResume,2500);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(tryResume,300)});
+addEventListener('focus',()=>setTimeout(tryResume,300));
+watchInterruptions(au,()=>playing,'Recitation');
+watchInterruptions(ra,()=>rWant,'Quran Radio');
+watchInterruptions(tp.au,()=>tp.on&&!tp.userPaused,'Listening');
 /* ---------- start ---------- */
 applyLook();renderChips();ps.value=1;syncPick();renderRecChips();renderRList();
 let start=store.get('focus','1');
