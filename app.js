@@ -1414,6 +1414,36 @@ $('#flRows').addEventListener('click',e=>{
 $('#flAll').onclick=()=>flActivate('all',true);
 $('#flAdd').onclick=()=>openPicker();
 $('#flClear').onclick=()=>{if(!confirm('Clear your whole focus list?'))return;FL.items=[];flActivate('all');toast('Your focus list is clear. Tap Add verses to start a new one.')};
+
+/* ---------- app version: shown in Settings, and announced once after each update ---------- */
+const APP_VERSION={n:31,date:'12 December 2026'};
+const NEWS=[
+  [31,'12 Dec 2026','App version and “What’s new” in Settings, with a button to check for updates.'],
+  [30,'12 Dec 2026','My focus list on the Focus page: add, reorder, remove or clear parts; play the whole list or one part on repeat.'],
+  [29,'12 Dec 2026','Mushaf page turns can no longer leave the page out of line.'],
+  [28,'12 Dec 2026','Recitation carries on by itself after a phone call.'],
+  [27,'12 Dec 2026','Mushaf pages turn like a real book under your finger; new flower headings and paper-like pages.'],
+  [23,'12 Dec 2026','Recitation keeps going with the screen locked — Radio moves on to the next surah.'],
+  [21,'12 Dec 2026','Downloads protected from automatic clearing; storage panel; “See what is saved”; Mushaf favourites; instant play and pause for saved audio.'],
+];
+function verRender(){
+  $('#verNo').textContent=`Version ${APP_VERSION.n}`;$('#verDate').textContent=`· ${APP_VERSION.date}`;
+  $('#verNews').innerHTML=NEWS.map(([n,d,t])=>`<li><b>Version ${n} · ${esc(d)}</b>${esc(t)}</li>`).join('');
+}
+verRender();
+(()=>{const seen=+store.get('verSeen',0);if(seen&&seen<APP_VERSION.n)setTimeout(()=>toast(`Qiyam updated to version ${APP_VERSION.n}. See what’s new in Settings.`),1500);store.set('verSeen',APP_VERSION.n)})();
+$('#verCheck').onclick=async()=>{
+  const st=$('#verState');
+  if(!('serviceWorker' in navigator)){st.textContent='This browser cannot check for updates.';return}
+  st.textContent='Checking…';
+  try{
+    const r=await navigator.serviceWorker.getRegistration();if(!r){st.textContent='Updates are not set up yet. Reopen Qiyam once while online.';return}
+    await r.update();
+    if(r.installing||r.waiting){st.textContent='A new version is being installed. Qiyam will reload in a moment.';
+      navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!playing&&ra.paused&&!dl)location.reload();else showUpdate()},{once:true})}
+    else st.textContent=navigator.onLine?`You have the newest version (${APP_VERSION.n}).`:'You are offline. Connect to the internet to check.';
+  }catch(e){st.textContent=navigator.onLine?'Could not reach the update server. Try again shortly.':'You are offline. Connect to the internet to check.'}
+};
 /* ---------- start ---------- */
 applyLook();renderChips();ps.value=1;syncPick();renderRecChips();renderRList();
 let start=store.get('focus','1');
