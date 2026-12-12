@@ -951,18 +951,13 @@ function pageRange(d,p){ // first and last verse on a page
   return {s1,a1,s2,a2};
 }
 const rangeQ=r=>r.s1===r.s2?`${r.s1}:${r.a1}-${r.a2}`:`${r.s1}:${r.a1}-${r.s2}:${r.a2}`;
-function headSvg(k){
-  const n=arD(k),c=arD(S[k-1].c),g='var(--rule)',b='var(--rule2)';
-  let dots='';for(const x of [235,272,309,691,728,765])dots+=`<path d="M${x} 42l8 12-8 12-8-12z" fill="none" stroke="${g}" stroke-width="1.6"/><circle cx="${x}" cy="54" r="2.2" fill="${b}"/>`;
-  return `<svg viewBox="0 0 1000 108" preserveAspectRatio="none" aria-hidden="true">
-<rect x="4" y="9" width="992" height="90" rx="12" fill="color-mix(in srgb,${g} 13%,transparent)" stroke="${g}" stroke-width="2.4"/>
-<rect x="13" y="18" width="974" height="72" rx="7" fill="none" stroke="${b}" stroke-width="1.2"/>
-<path d="M330 54c22-30 40-34 70-34h200c30 0 48 4 70 34-22 30-40 34-70 34H400c-30 0-48-4-70-34z" fill="var(--paper)" stroke="${g}" stroke-width="2"/>
-${dots}
-<ellipse cx="112" cy="54" rx="86" ry="30" fill="var(--paper)" stroke="${g}" stroke-width="2"/><ellipse cx="888" cy="54" rx="86" ry="30" fill="var(--paper)" stroke="${g}" stroke-width="2"/>
-<text x="112" y="66" text-anchor="middle" font-family="Amiri,serif" font-size="32" fill="${b}">آياتها ${c}</text>
-<text x="888" y="66" text-anchor="middle" font-family="Amiri,serif" font-size="32" fill="${b}">ترتيبها ${n}</text></svg>`;
+function headSvg(k){ // a floral illuminated heading: colourful flowers packed on either side of the surah name
+  const n=arD(k),c=arD(S[k-1].c);
+  return `<svg viewBox="0 0 1000 108" preserveAspectRatio="none" aria-hidden="true"><use href="#mflor"/>
+<text x="106" y="66" text-anchor="middle" font-family="Amiri,serif" font-size="32" fill="var(--rule2)">آياتها ${c}</text>
+<text x="894" y="66" text-anchor="middle" font-family="Amiri,serif" font-size="32" fill="var(--rule2)">ترتيبها ${n}</text></svg>`;
 }
+
 let mTok=0;
 async function mShow(p,dir){
   p=Math.min(604,Math.max(1,p|0||1));MZ.p=p;store.set('mpage',p);const tok=++mTok;
@@ -1254,7 +1249,7 @@ function keepAwakeAudio(){
   if(want&&keeper.paused)keeper.play().catch(()=>{});else if(!want&&!keeper.paused)keeper.pause();
 }
 setInterval(keepAwakeAudio,4000);
-window.QiyamT={keeper,ra,get rs(){return rs}}; // used by the app's automated checks
+window.QiyamT={keeper,ra,mShow,get rs(){return rs}}; // used by the app's automated checks
 /* ---------- start ---------- */
 applyLook();renderChips();ps.value=1;syncPick();renderRecChips();renderRList();
 let start=store.get('focus','1');
