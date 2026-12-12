@@ -951,13 +951,19 @@ function pageRange(d,p){ // first and last verse on a page
   return {s1,a1,s2,a2};
 }
 const rangeQ=r=>r.s1===r.s2?`${r.s1}:${r.a1}-${r.a2}`:`${r.s1}:${r.a1}-${r.s2}:${r.a2}`;
-function headSvg(k){ // a floral illuminated heading: colourful flowers packed on either side of the surah name
-  const n=arD(k),c=arD(S[k-1].c);
-  return `<svg viewBox="0 0 1000 108" preserveAspectRatio="none" aria-hidden="true"><use href="#mflor"/>
-<text x="106" y="66" text-anchor="middle" font-family="Amiri,serif" font-size="32" fill="var(--rule2)">آياتها ${c}</text>
-<text x="894" y="66" text-anchor="middle" font-family="Amiri,serif" font-size="32" fill="var(--rule2)">ترتيبها ${n}</text></svg>`;
+function headSvg(k){ // the surah heading: a band of packed, naturally lit flowers, a gold frame, and the surah name in its cartouche
+  const n=arD(k),c=arD(S[k-1].c),row=k%3;
+  return `<svg viewBox="0 0 1000 108" preserveAspectRatio="none" aria-hidden="true"><use href="#mfImg${row}"/><use href="#mflor"/>
+<text x="106" y="65" text-anchor="middle" font-family="Amiri,serif" font-size="31" fill="var(--rule2)">آياتها ${c}</text>
+<text x="894" y="65" text-anchor="middle" font-family="Amiri,serif" font-size="31" fill="var(--rule2)">ترتيبها ${n}</text></svg>`;
 }
 
+
+function headsHTML(d,p){
+  const fp=d.first&&d.first[p];
+  if(fp){const [k]=d.heads[p][0].slice(1);return `<div class="mhead" style="top:${fp.head[0]}%;height:${fp.head[1]}%">${headSvg(k)}</div>`}
+  return (d.heads[p]||[]).map(([t,k])=>`<div class="mhead" style="top:${t}%">${headSvg(k)}</div>`).join('');
+}
 let mTok=0;
 async function mShow(p,dir){
   p=Math.min(604,Math.max(1,p|0||1));MZ.p=p;store.set('mpage',p);const tok=++mTok;
@@ -979,13 +985,62 @@ async function mShow(p,dir){
   $('#mRunS').textContent=ss.map(s=>'سورة '+d.names[s-1]).join(' · ');
   $('#mRunJ').textContent='الجزء '+JUZ_AR[j-1];
   const fp=d.first&&d.first[p];
-  if(fp){$('#mWrap').style.setProperty('--mar',fp.ar[0]+'/'+fp.ar[1]);$('#mWrap').style.setProperty('--arn',(fp.ar[0]/fp.ar[1]).toFixed(4));const [k]=d.heads[p][0].slice(1);$('#mHeads').innerHTML=`<div class="mhead" style="top:${fp.head[0]}%;height:${fp.head[1]}%">${headSvg(k)}</div>`}
-  else $('#mHeads').innerHTML=(d.heads[p]||[]).map(([t,k])=>`<div class="mhead" style="top:${t}%">${headSvg(k)}</div>`).join('');
+  if(fp){$('#mWrap').style.setProperty('--mar',fp.ar[0]+'/'+fp.ar[1]);$('#mWrap').style.setProperty('--arn',(fp.ar[0]/fp.ar[1]).toFixed(4))}
+  $('#mHeads').innerHTML=headsHTML(d,p);
   if(view==='mushaf')$('#pgTitle').textContent=`Mushaf · page ${p}`;
   if(MZ.mode==='text')mRenderText(p,d,tok);
 }
 function mCtl(on){document.body.classList.toggle('ctl',!!on);syncBars()}
-const mTurn=n=>{if(MZ.p+n<1||MZ.p+n>604)return;mShow(MZ.p+n)};
+/* ---------- turning pages like a real book ----------
+   The page lifts from its edge and swings over the spine, following the finger, with light and shadow;
+   let go past a third (or flick) and it completes, otherwise it settles back. */
+const PT={on:false};
+function ptBuild(dir){ // the sheet that moves: the current page going forward, or the previous page coming back
+  const sh=$('#mSheet'),wr=$('#mWrap'),box=sh.getBoundingClientRect(),r=wr.getBoundingClientRect();
+  const layer=document.createElement('div');layer.className='pturn';
+  layer.style.cssText=`left:${r.left-box.left+sh.scrollLeft}px;top:${r.top-box.top+sh.scrollTop}px;width:${r.width}px;height:${r.height}px`;
+  const leaf=document.createElement('div');leaf.className='pleaf';
+  const front=wr.cloneNode(true);front.removeAttribute('id');front.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));front.classList.add('pface');
+  const back=document.createElement('div');back.className='pback';
+  const shade=document.createElement('div');shade.className='pshade';
+  const cast=document.createElement('div');cast.className='pcast';
+  leaf.append(front,back,shade);layer.append(cast,leaf);sh.appendChild(layer);
+  return {layer,leaf,front,shade,cast,w:r.width};
+}
+function ptDraw(th){ // th: the page's angle in degrees, 0 = lying flat, 180 = turned over the spine
+  th=Math.max(0,Math.min(180,th));const s=Math.sin(th*Math.PI/180);
+  PT.g.leaf.style.transform=`rotateY(${th}deg)`;
+  PT.g.shade.style.opacity=(th<90?s*0.45:0).toFixed(3);
+  PT.g.cast.style.opacity=(s*0.55).toFixed(3);PT.g.cast.style.width=`${Math.max(0,Math.cos(th*Math.PI/180))*PT.g.w}px`;
+}
+async function ptStart(dir){ // dir 1 = next page (finger moves right), -1 = previous page
+  if(PT.on||MZ.p+dir<1||MZ.p+dir>604)return false;
+  let d;try{d=await mData()}catch(e){return false}
+  PT.on=true;PT.dir=dir;PT.from=MZ.p;PT.to=MZ.p+dir;PT.k=dir>0?0:90;
+  if(dir>0){PT.g=ptBuild(dir);mShow(PT.to)}            // the current page lifts away, the next one waits underneath
+  else{const wr=$('#mWrap');const img=new Image();img.src=mUrl(PT.to);try{await img.decode()}catch(e){}
+    PT.g=ptBuild(dir);PT.g.front.querySelector('img').src=mUrl(PT.to);PT.g.front.querySelector('.mheads').innerHTML=headsHTML(d,PT.to);
+    const fp=d.first&&d.first[PT.to];PT.g.front.style.setProperty('--mar',fp?fp.ar[0]+'/'+fp.ar[1]:'1000/1618')}
+  ptDraw(PT.k);return true;
+}
+function ptMove(th){if(PT.on){PT.k=th;ptDraw(th)}}
+function ptEnd(done){
+  if(!PT.on)return;const target=PT.dir>0?(done?180:0):(done?0:90),start=PT.k,t0=performance.now(),dur=Math.max(170,Math.abs(target-start)*2.6);
+  const step=now=>{const u=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-u,3);ptDraw(start+(target-start)*e);if(u<1)return requestAnimationFrame(step);ptFinish(done)};
+  requestAnimationFrame(step);
+}
+async function ptFinish(done){
+  const g=PT.g;
+  if(PT.dir>0&&!done)await mShow(PT.from);       // settled back: show the page we started on again
+  if(PT.dir<0&&done)await mShow(PT.to);
+  const img=$('#mImg');try{await img.decode()}catch(e){}
+  g.layer.remove();PT.on=false;
+}
+function mTurnAnimated(n){ // the Next and Previous buttons turn the page the same way
+  if(MZ.mode!=='page'||MZ.z>1.01||matchMedia('(prefers-reduced-motion: reduce)').matches){mShow(MZ.p+n);return}
+  ptStart(n).then(ok=>{if(!ok){if(!PT.on&&MZ.p+n>=1&&MZ.p+n<=604)mShow(MZ.p+n);return}ptEnd(true)});
+}
+const mTurn=n=>{if(MZ.p+n<1||MZ.p+n>604||PT.on)return;mTurnAnimated(n)};
 $('#mNext').onclick=()=>mTurn(1);$('#mPrev').onclick=()=>mTurn(-1);
 $('#mMark').onclick=()=>{const p=MZ.p,i=MZ.marks.indexOf(p);if(i<0){MZ.marks.push(p);MZ.marks.sort((a,b)=>a-b);toast(`Page ${p} bookmarked.`)}else{MZ.marks.splice(i,1);toast('Bookmark removed.')}store.set('mmarks',MZ.marks);$('#mMark').setAttribute('aria-pressed',i<0)};
 function mApplyLook(){
@@ -1014,10 +1069,28 @@ document.querySelectorAll('[data-mm]').forEach(b=>b.onclick=()=>{MZ.mode=b.datas
     if(e.touches.length===2&&MZ.mode==='page'){const r=sh.getBoundingClientRect();pin={d:dist(e.touches),z:MZ.z,cx:(e.touches[0].clientX+e.touches[1].clientX)/2-r.left,cy:(e.touches[0].clientY+e.touches[1].clientY)/2-r.top};multi=true;return}
     if(e.touches.length===1){const t=e.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now();multi=false}
   },{passive:true});
-  el.addEventListener('touchmove',e=>{if(pin&&e.touches.length===2){e.preventDefault();mZoom(pin.z*dist(e.touches)/pin.d,pin.cx,pin.cy)}},{passive:false});
+  let drag=null; // a page being turned by the finger
+  el.addEventListener('touchmove',e=>{
+    if(pin&&e.touches.length===2){e.preventDefault();mZoom(pin.z*dist(e.touches)/pin.d,pin.cx,pin.cy);return}
+    if(e.touches.length!==1||multi||MZ.mode!=='page'||MZ.z>1.01)return;
+    const t=e.touches[0],dx=t.clientX-x0,dy=t.clientY-y0;
+    if(!drag&&!PT.on&&Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.3){
+      const dir=dx>0?1:-1;if(MZ.p+dir<1||MZ.p+dir>604)return;
+      drag={dir,ready:false,w:sh.clientWidth,hist:[]};mCtl(false);ptStart(dir).then(ok=>{if(drag)drag.ready=ok;if(!ok)drag=null});
+    }
+    if(drag){e.preventDefault();const w=drag.w,r=sh.getBoundingClientRect();
+      // next: the lifted edge follows the finger; previous: the returning page's edge follows the finger
+      const x=drag.dir>0?Math.max(0,dx):Math.max(0,Math.min(w,t.clientX-r.left));
+      const th=Math.acos(Math.max(-1,Math.min(1,1-x/w)))*180/Math.PI;
+      drag.k=drag.dir>0?th/90:(90-th)/90;drag.hist.push([performance.now(),dx]);if(drag.hist.length>6)drag.hist.shift();
+      if(drag.ready)ptMove(th)}
+  },{passive:false});
   el.addEventListener('touchend',e=>{
     if(pin){if(e.touches.length<2)pin=null;MZ.swiped=Date.now();return}
     if(multi)return;
+    if(drag){MZ.swiped=Date.now();const h=drag.hist,v=h.length>1?(h[h.length-1][1]-h[0][1])/Math.max(1,h[h.length-1][0]-h[0][0]):0;
+      const done=(drag.k||0)>0.33||v*drag.dir>0.45;const dd=drag;drag=null;
+      const fin=()=>{if(PT.on)ptEnd(done)};if(dd.ready)fin();else setTimeout(fin,120);return}
     const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;
     const atEdge=MZ.mode==='text'||MZ.z<=1.01||(dx>0?sh.scrollLeft<=1:sh.scrollLeft>=sh.scrollWidth-sh.clientWidth-1);
     if(atEdge&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5&&Date.now()-t0<800){MZ.swiped=Date.now();mCtl(false);mTurn(dx>0?1:-1)}
