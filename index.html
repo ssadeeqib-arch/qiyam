@@ -679,6 +679,17 @@ body.reading:not(.ctl) .tpbar:not(.insheet){bottom:calc(36px + env(safe-area-ins
 .tfg h3{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .tfgl{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;color:var(--mute)}
 .tfgl .ico{width:14px;height:14px}
+/* paper: a soft, fibrous page with a gentle vignette and the shadow of the spine, like a printed Mushaf */
+:root{--ptex:url(img/paper-light.webp);--pvig:rgba(120,90,40,.10);--pgut:rgba(90,60,20,.13);--mbg:#fbf7f1}
+:root[data-theme=dark]{--ptex:url(img/paper-dark.webp);--pvig:rgba(0,0,0,.35);--pgut:rgba(0,0,0,.45);--mbg:#0f162c}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--ptex:url(img/paper-dark.webp);--pvig:rgba(0,0,0,.35);--pgut:rgba(0,0,0,.45);--mbg:#0f162c}}
+body.reading #viewMushaf{background:radial-gradient(130% 95% at 50% 50%,transparent 62%,var(--pvig) 100%),var(--ptex) 0 0/256px 256px,var(--mbg)!important}
+body.reading .mpaper{background:transparent!important}
+body.reading .msheet{background:var(--ptex) 0 0/256px 256px,var(--mbg)!important}
+body.reading .mwrap{background:linear-gradient(to right,var(--pgut),transparent 7%)}
+body.reading .msheet.even .mwrap{background:linear-gradient(to left,var(--pgut),transparent 7%)}
+body.reading .mwrap::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;box-shadow:inset 0 0 40px -18px var(--pvig)}
+body.reading .msheet.first .mwrap{background:var(--ptex) 0 0/256px 256px,var(--mbg)}
 /* full-screen reading: the page uses the whole screen; tap it for the controls */
 body.reading{overflow:hidden}
 body.reading .top{display:none}
@@ -838,6 +849,6 @@ body{padding-bottom:calc(var(--pbh,64px) + 24px + env(safe-area-inset-bottom))}
 .brand .pg{color:rgba(255,255,255,.82)}
 .surahHead .ar{color:var(--deep)}
 </style>
-<script src="app.js?v=23"></script>
+<script src="app.js?v=24"></script>
 </body>
 </html>

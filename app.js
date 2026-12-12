@@ -965,7 +965,7 @@ async function mShow(p,dir){
   $('#mNo').textContent=arD(p);$('#mGo').textContent=`Page ${p} of 604`;
   $('#mPrev').disabled=p<=1;$('#mNext').disabled=p>=604;
   $('#mMark').setAttribute('aria-pressed',MZ.marks.includes(p));
-  $('#mSheet').classList.toggle('first',p<=2);$('#mWrap').style.removeProperty('--mar');$('#mWrap').style.removeProperty('--arn');$('#mHeads').innerHTML='';
+  $('#mSheet').classList.toggle('first',p<=2);$('#mSheet').classList.toggle('even',p%2===0);$('#mWrap').style.removeProperty('--mar');$('#mWrap').style.removeProperty('--arn');$('#mHeads').innerHTML='';
   img.onload=()=>{if(tok===mTok){img.classList.remove('fade');$('#mMsg').hidden=true}};
   img.onerror=()=>{if(tok===mTok){img.classList.remove('fade');$('#mMsg').hidden=false}};
   img.src=mUrl(p);
