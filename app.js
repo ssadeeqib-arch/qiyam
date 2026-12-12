@@ -850,7 +850,7 @@ async function renderDownloads2(){
     if(prev&&prev.n-have.size>200&&rm<prev.t){store.set('lostNote',{n:prev.n-have.size,since:prev.t,at:Date.now()})}
     if(!dl)store.set('savedCount',{n:have.size,t:Date.now()});
     const ln=store.get('lostNote',null),box=$('#lostNote');
-    if(ln&&Date.now()-ln.at<7*864e5){box.hidden=false;box.innerHTML=`<b>About ${ln.n.toLocaleString()} saved files were cleared by the phone</b> between ${new Date(ln.since).toLocaleDateString()} and ${new Date(ln.at).toLocaleDateString()} — not by Qiyam. ${storPersisted?'Your downloads are now protected, so this will not happen again.':'Tap “Protect my downloads” below so it does not happen again.'}`}else box.hidden=true;
+    if(ln&&Date.now()-ln.at<7*864e5){box.hidden=false;const dd=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'}),when=dd(ln.since)===dd(ln.at)?`on ${dd(ln.at)}`:`between ${dd(ln.since)} and ${dd(ln.at)}`;box.innerHTML=`<b>About ${ln.n.toLocaleString()} saved files were removed from this phone</b> ${when}. Qiyam did not remove them. ${storPersisted?'Your downloads are now protected, so Chrome can no longer clear them to free up space.':'Tap “Protect” above so Chrome cannot clear them again.'}`}else box.hidden=true;
   }catch(e){}
   ITEMS.find(x=>x.id==='taft').title='Tafsir text — '+TAF(cfg.tafsir).n.split(' — ')[0]+', all surahs';
   const rows=[];
@@ -1418,8 +1418,9 @@ $('#flAdd').onclick=()=>openPicker();
 $('#flClear').onclick=()=>{if(!confirm('Clear your whole focus list?'))return;FL.items=[];flActivate('all');toast('Your focus list is clear. Tap Add verses to start a new one.')};
 
 /* ---------- app version: shown in Settings, and announced once after each update ---------- */
-const APP_VERSION={n:33,date:'12 December 2026'};
+const APP_VERSION={n:34,date:'12 December 2026'};
 const NEWS=[
+  [34,'12 Dec 2026','Clearer wording on the Downloads screen.'],
   [33,'12 Dec 2026','Qiyam opens instantly from your phone, even when mobile data is weak or slow. Updates still arrive on their own and the app restarts into them.'],
   [32,'12 Dec 2026','Downloads made simple: one status and one button (Download / All saved), an Offline check that lists exactly what is on the phone, and saved files are found more reliably without the internet.'],
   [31,'12 Dec 2026','App version and “What’s new” in Settings, with a button to check for updates.'],
@@ -1461,7 +1462,7 @@ function offRender(){
   if(busy){set('run','…','Another download is running','Wait for it to finish, or stop it under More download options.');go.disabled=true;go.textContent='Please wait…';return}
   if(!miss){set('ok','✓','Everything is on your phone','Qiyam works fully without the internet: all reciters, the Mushaf, translation and tafsir.');go.disabled=true;go.textContent='✓ All saved';go.dataset.act='';return}
   const first=!have;
-  set('need','!',first?'Nothing saved for offline use yet':`${miss.toLocaleString()} file${miss>1?'s':''} missing`,first?'Download once and Qiyam works without the internet.':`${Math.floor(pc)}% is on your phone. ${miss<=40?'New content or a few missing files — ':''}download to complete it.`);
+  set('need','!',first?'Nothing saved for offline use yet':`${miss.toLocaleString()} file${miss>1?'s':''} missing`,first?'Download once and Qiyam works without the internet.':`${Math.floor(pc)}% is on your phone. ${miss<=40?'New content or a few missing files. ':''}Tap the button below to save the rest.`);
   go.disabled=!navigator.onLine;go.dataset.act='go';
   go.textContent=navigator.onLine?(first?'Download everything for offline use':`Download the ${miss.toLocaleString()} missing file${miss>1?'s':''}`):'Connect to the internet to download';
 }
