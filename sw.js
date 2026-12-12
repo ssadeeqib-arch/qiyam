@@ -1,5 +1,5 @@
 // Qiyam service worker: the app, the Quran text and tafsir you open, and any audio you download work offline.
-const SHELL = 'qiyam-shell-v19';
+const SHELL = 'qiyam-shell-v21';
 const DATA = 'qiyam-data-v1';
 const AUDIO = 'qiyam-audio-v1';
 const MUSHAF = 'qiyam-mushaf-v1';
@@ -16,19 +16,32 @@ self.addEventListener('activate', e => {
 });
 
 // Serve a downloaded audio file, answering the player's byte-range requests from the saved copy.
-async function fromSaved(req, hit) {
+// The saved file is sliced in place (never copied whole), so play, pause and seeking stay instant
+// even for a 60 MB surah. The last few files used are kept at hand.
+const recent = new Map();
+let audioCache = null;
+const audioStore = () => audioCache || (audioCache = caches.open(AUDIO));
+async function audioResponse(req, url) {
   const range = req.headers.get('range');
-  if (!range || hit.type === 'opaque' || hit.status !== 200) return hit;
-  const buf = await hit.arrayBuffer();
+  let blob = recent.get(url);
+  if (blob) { recent.delete(url); recent.set(url, blob); }
+  else {
+    const hit = await (await audioStore()).match(url);
+    if (!hit) return fetch(req);
+    if (!range || hit.type === 'opaque' || hit.status !== 200) return hit;
+    blob = await hit.blob();
+    recent.set(url, blob); if (recent.size > 4) recent.delete(recent.keys().next().value);
+  }
+  const size = blob.size, type = blob.type || 'audio/mpeg';
+  if (!range) return new Response(blob, { status: 200, headers: { 'Content-Type': type, 'Content-Length': String(size), 'Accept-Ranges': 'bytes' } });
   const m = /bytes=(\d*)-(\d*)/.exec(range) || [];
-  const size = buf.byteLength;
   let start = m[1] ? +m[1] : 0, end = m[2] ? +m[2] : size - 1;
   if (!m[1] && m[2]) { start = Math.max(0, size - +m[2]); end = size - 1; }
   end = Math.min(end, size - 1);
-  return new Response(buf.slice(start, end + 1), {
+  if (start >= size) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+  return new Response(blob.slice(start, end + 1), {
     status: 206,
-    headers: { 'Content-Type': hit.headers.get('Content-Type') || 'audio/mpeg', 'Content-Range': `bytes ${start}-${end}/${size}`,
-               'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' }
+    headers: { 'Content-Type': type, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' }
   });
 }
 
@@ -39,10 +52,7 @@ self.addEventListener('fetch', e => {
 
   // Audio: downloaded copies first, otherwise stream from the internet.
   if (url.hostname.endsWith('everyayah.com') || (url.pathname.includes('/audio/') && url.pathname.endsWith('.mp3'))) {
-    e.respondWith(caches.open(AUDIO).then(async c => {
-      const hit = await c.match(url.href);
-      return hit ? fromSaved(req, hit) : fetch(req);
-    }));
+    e.respondWith(audioResponse(req, url.href));
     return;
   }
 

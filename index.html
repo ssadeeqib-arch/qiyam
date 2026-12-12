@@ -338,6 +338,13 @@ body.hide .v .arT{cursor:pointer}
 <div class="card offline" id="offline">
   <h2 id="offh">Downloads</h2>
   <p class="hint">Each item shows how much is already saved on this phone. Completed items are never downloaded again, and an interrupted download picks up where it stopped. If something new is added later (for example more tafsir narration), the item drops below 100% and shows what is left to fetch.</p>
+  <div class="stor" id="storBox" aria-live="polite">
+    <h3>Storage on this phone</h3>
+    <p id="storUse">Checking…</p>
+    <p id="storProt"></p>
+    <button class="btn" id="storBtn" type="button" hidden>Protect my downloads</button>
+    <p class="lost" id="lostNote" hidden></p>
+  </div>
   <p class="okline" id="okApp"><i>✓</i><span>The app itself works offline.</span></p>
   <p class="okline wait" id="okText"><i>…</i><span>Saving the full Quran text and Sahih International translation…</span></p>
   <div class="dlgrp">
@@ -357,7 +364,6 @@ body.hide .v .arT{cursor:pointer}
     <p class="hint" style="margin-bottom:4px">Files already saved count towards every item they belong to, so nothing is downloaded twice.</p>
     <div id="dlItems"></div>
   </div>
-  <p class="store" id="storeTxt"></p>
   <div class="dlrow"><button class="btn ghost" id="dlClear" type="button">Remove all downloaded audio</button></div>
 </div>
 </section>
@@ -594,6 +600,13 @@ body.hide .v .arT{cursor:pointer}
 .mview .msz small{font-size:12px}
 .mact .mtrbtn{grid-column:1/-1;color:var(--c-mushaf);font-weight:700}
 .mtit{border:0;background:none;padding:0;color:inherit;font:inherit;cursor:pointer}
+.stor{margin:12px 0 14px;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--c-dl) 8%,var(--card));border:1px solid color-mix(in srgb,var(--c-dl) 30%,var(--line))}
+.stor h3{margin:0 0 6px;font-size:16px}
+.stor p{margin:4px 0;font-size:15px;line-height:1.5}
+.stor .bad{color:#c2410c;font-weight:600}
+.stor .good{color:var(--c-dl);font-weight:600}
+.stor .btn{margin-top:8px}
+.stor .lost{margin-top:10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#f59e0b 14%,var(--card));font-size:14px}
 .mtit b::after{content:" ▾";font-size:.8em;color:var(--c-mushaf)}
 .mopts{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 4px 14px;border-bottom:1px solid var(--line)}
 .mopts .btn{min-height:46px;font-size:14px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
@@ -796,6 +809,6 @@ body{padding-bottom:calc(var(--pbh,64px) + 24px + env(safe-area-inset-bottom))}
 .brand .pg{color:rgba(255,255,255,.82)}
 .surahHead .ar{color:var(--deep)}
 </style>
-<script src="app.js?v=18"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>

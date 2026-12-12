@@ -279,9 +279,10 @@ function mark(i,scroll=true){
   const c=document.getElementById('v'+i);if(!c)return;c.classList.add('now');
   if(scroll&&cfg.follow){const r=c.getBoundingClientRect();if(r.top<70||r.bottom>innerHeight-150)c.scrollIntoView({behavior:'smooth',block:'center'})}
 }
+let vpOn=null;
 function setPlayIcon(){heroIcon();syncBars();$('#bPlay').innerHTML=playing?ICON.pause:ICON.play;$('#bPlay').setAttribute('aria-label',playing?'Pause':'Play');
-  document.querySelectorAll('.vplay').forEach(b=>b.innerHTML=ICON.play);
-  if(playing){const b=document.querySelector(`#v${curVerse()} .vplay`);if(b)b.innerHTML=ICON.pause}
+  const nb=playing?document.querySelector(`#v${curVerse()} .vplay`):null;
+  if(vpOn&&vpOn!==nb)vpOn.innerHTML=ICON.play;if(nb&&nb!==vpOn)nb.innerHTML=ICON.pause;vpOn=nb;
   if('mediaSession' in navigator)navigator.mediaSession.playbackState=playing?'playing':'paused'}
 function unlock(){if(synth&&!unlocked){try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u)}catch(e){}unlocked=true}}
 function runStep(){
@@ -613,9 +614,10 @@ function rLoad(s,auto,at){
 function rPlay(){
   try{tpStop()}catch(e){}
   rWant=true;if(playing)pause();setMediaFor('radio');unlock();
-  if(!ra.getAttribute('src'))rLoad(rs,true);else ra.play().catch(e=>{if(e&&e.name==='NotAllowedError')toast('Tap play to start.')});
+  if(!ra.getAttribute('src'))rLoad(rs,true);else ra.play().catch(e=>{if(e&&e.name==='NotAllowedError')toast('Tap play to start.');setPlayIconR()});
+  setPlayIconR();
 }
-function rPause(){rWant=false;ra.pause()}
+function rPause(){rWant=false;ra.pause();setPlayIconR()}
 function rStep(d){if(cfg.rrep==='list'&&rq.length){rLoad(rNextInList(d),true);return}let n=rs+d;if(n<1)n=cfg.rrep==='all'?114:1;if(n>114)n=cfg.rrep==='all'?1:114;rLoad(n,!ra.paused||true)}
 function rVerseNow(){if(!rtm||!ra.duration)return null;const t=ra.currentTime;let v=0;rtm.v.forEach((x,i)=>{if(x[0]<=t)v=i+1});return v?{s:rs,v}:null}
 async function rSwitchReciter(before){
@@ -727,11 +729,26 @@ window.addEventListener('resize',syncBars);
 
 /* ---------- offline ---------- */
 const AUDC='qiyam-audio-v1';
+const gb=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':Math.round(b/1e6)+' MB';
+let storPersisted=false;
+async function storCheck(){ // how much Qiyam has saved, how much room it has, and whether Android may clear it
+  try{
+    const e=await navigator.storage.estimate(),pr=navigator.storage.persisted?await navigator.storage.persisted():false;storPersisted=pr;
+    $('#storUse').innerHTML=`Qiyam has saved <b>${gb(e.usage||0)}</b> on this phone. It may use about <b>${gb(Math.max(0,(e.quota||0)-(e.usage||0)))}</b> more.`;
+    $('#storProt').innerHTML=pr?'<span class="good">✓ Your downloads are protected.</span> Android will not clear them when storage runs low.':'<span class="bad">Not protected.</span> When the phone runs low on storage, Android can clear Qiyam’s downloads without asking.';
+    $('#storBtn').hidden=!!pr;
+  }catch(x){$('#storUse').textContent='This phone does not report storage to apps.'}
+}
+async function storProtect(ask){
+  try{if(!navigator.storage||!navigator.storage.persist)return false;if(await navigator.storage.persisted())return true;const ok=await navigator.storage.persist();if(ask)toast(ok?'Your downloads are now protected.':'Chrome did not allow protection yet. Keep Qiyam installed on your home screen and use it regularly; it will be granted.');storCheck();return ok}catch(e){return false}
+}
+$('#storBtn').onclick=()=>storProtect(true);
+storProtect(false); // ask quietly every time the app opens
 const hasCache='caches' in window;
 const mb=b=>b>=1e9?(b/1e9).toFixed(2)+' GB':Math.max(0.1,b/1e6).toFixed(b<1e7?1:0)+' MB';
 async function showStorage(){
   if(!navigator.storage||!navigator.storage.estimate)return;
-  try{const e=await navigator.storage.estimate();$('#storeTxt').textContent=`Storage used by Qiyam: ${mb(e.usage||0)} of about ${mb(e.quota||0)} available on this device.`}catch(e){}
+  storCheck();
 }
 async function prepText(){
   try{await loadFull();$('#okText').classList.remove('wait');$('#okText').innerHTML='<i>✓</i><span>The full Quran text and Sahih International translation are saved for offline reading.</span>'}
@@ -786,6 +803,12 @@ let dlState={};
 async function renderDownloads(){
   if(!hasCache){$('#dlItems').innerHTML='<p class="hint">This browser cannot save files for offline use.</p>';return}
   const have=await savedSet();
+  try{const prev=store.get('savedCount',null),rm=store.get('userRemoved',0);
+    if(prev&&prev.n-have.size>200&&rm<prev.t){store.set('lostNote',{n:prev.n-have.size,since:prev.t,at:Date.now()})}
+    if(!dl)store.set('savedCount',{n:have.size,t:Date.now()});
+    const ln=store.get('lostNote',null),box=$('#lostNote');
+    if(ln&&Date.now()-ln.at<7*864e5){box.hidden=false;box.innerHTML=`<b>About ${ln.n.toLocaleString()} saved files were cleared by the phone</b> between ${new Date(ln.since).toLocaleDateString()} and ${new Date(ln.at).toLocaleDateString()} — not by Qiyam. ${storPersisted?'Your downloads are now protected, so this will not happen again.':'Tap “Protect my downloads” below so it does not happen again.'}`}else box.hidden=true;
+  }catch(e){}
   ITEMS.find(x=>x.id==='taft').title='Tafsir text — '+TAF(cfg.tafsir).n.split(' — ')[0]+', all surahs';
   const rows=[];
   for(const it of [SEL,ALL,...ITEMS]){
@@ -842,8 +865,9 @@ async function startDownload(id){
   renderDownloads();
 }
 async function removeItem(id,btn){
-  if(!btn.dataset.sure){btn.dataset.sure='1';btn.textContent='Tap again to remove';setTimeout(()=>{if(btn.isConnected){btn.dataset.sure='';btn.textContent='Remove'}},5000);return}
-  const it=[SEL,ALL,...ITEMS].find(x=>x.id===id),urls=await it.urls(),c=await caches.open(AUDC),m=await caches.open('qiyam-mushaf-v1');
+  const it=[SEL,ALL,...ITEMS].find(x=>x.id===id);
+  if(!confirm(`Remove “${it.title}” from this phone?\n\nYou would need the internet to download it again.`))return;
+  const urls=await it.urls(),c=await caches.open(AUDC),m=await caches.open('qiyam-mushaf-v1');store.set('userRemoved',Date.now());
   await Promise.all(urls.map(u=>Promise.all([c.delete(u),m.delete(u)])));toast('Removed from this phone.');renderDownloads();
 }
 $('#viewDownloads').addEventListener('click',e=>{
@@ -866,8 +890,8 @@ function syncOffline(){
 }
 $('#dlClear').onclick=async e=>{
   const b=e.currentTarget;
-  if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to remove all downloaded audio';setTimeout(()=>{b.dataset.sure='';b.textContent='Remove all downloaded audio'},5000);return}
-  b.dataset.sure='';b.textContent='Remove all downloaded audio';
+  if(!confirm('Remove ALL downloaded audio from this phone?\n\nEvery recitation, translation and tafsir recording you saved will be deleted. You would need the internet to download them again.'))return;
+  store.set('userRemoved',Date.now());
   if(dl){dl.stop=true;dl.user=true}
   try{localStorage.removeItem(RESUME)}catch(e){}
   if(hasCache)await caches.delete(AUDC);toast('Downloaded audio removed. Text stays available offline.');renderDownloads();
