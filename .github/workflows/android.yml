@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Is the signing password set?
         id: pass
@@ -54,16 +54,16 @@ jobs:
           fi
           echo "QIYAM_KEYSTORE=$RUNNER_TEMP/qiyam.p12" >> "$GITHUB_ENV"
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: "22"
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
 
       - name: Web files and Capacitor
         working-directory: app-android
@@ -76,7 +76,7 @@ jobs:
       - name: Test build (no signing password yet)
         if: steps.pass.outputs.ok != '1'
         working-directory: app-android/android
-        run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug
+        run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease
 
       - name: Build the app
         if: steps.pass.outputs.ok == '1'
