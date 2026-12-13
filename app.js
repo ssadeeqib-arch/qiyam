@@ -1,4 +1,7 @@
 {
+// Inside the Qiyam Android app, the phone's own folder (Internal storage/Qiyam) replaces Chrome's storage.
+const NAT=(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())?Capacitor.Plugins.Qiyam:null;
+const SITE=NAT?'https://ssadeeqib-arch.github.io/qiyam/':''; // recordings and Mushaf pages come from the published site
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p3=n=>String(n).padStart(3,'0');
@@ -18,7 +21,7 @@ const tmCache={};
 function loadTiming(slug,s){const k=slug+'/'+s;
   if(!tmCache[k])tmCache[k]=fetch(`data/timing/${slug}/${p3(s)}.json`).then(r=>{if(!r.ok)throw new Error('none');return r.json()}).catch(e=>{delete tmCache[k];throw e});
   return tmCache[k]}
-const NARR='audio/'; // recorded English narration (translation + Ibn Kathir), same site
+const NARR=SITE+'audio/'; // recorded English narration (translation + Ibn Kathir), same site
 const AUDIO='https://everyayah.com/data/';
 const TBASE='https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/';
 const TAFS=[
@@ -330,7 +333,7 @@ function healer(el,{active,onGiveUp}){
     if(busy||!active())return;
     if(tries>=4){tries=0;onGiveUp();return}
     tries++;busy=true;const pos=el.currentTime||0,src=el.getAttribute('src');
-    if(!navigator.onLine){const u=el.currentSrc||el.src;caches.match(u,{ignoreVary:true,ignoreSearch:true}).then(h=>{
+    if(!navigator.onLine){const u=el.currentSrc||el.src;(NAT?NAT.has({url:u}).then(r=>r.has):caches.match(u,{ignoreVary:true,ignoreSearch:true})).then(h=>{
       if(h)toast('Reconnecting…');else toast('This recording is not saved on your phone, and there is no internet. Open Downloads to save everything.')}).catch(()=>{})}
     else toast('Connection interrupted — reconnecting…');
     setTimeout(()=>{busy=false;if(!active()||el.getAttribute('src')!==src)return;lastMove=Date.now();
@@ -741,6 +744,10 @@ const AUDC='qiyam-audio-v1';
 const gb=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':Math.round(b/1e6)+' MB';
 let storPersisted=false;
 async function storCheck(){ // how much Qiyam has saved, how much room it has, and whether Android may clear it
+  if(NAT){try{const s=await NAT.stats();storPersisted=true;
+    $('#storUse').innerHTML=`Qiyam has saved <b>${gb(s.bytes)}</b> (${s.files.toLocaleString()} files) in <b>Internal storage/Qiyam</b>. The phone has <b>${gb(s.free)}</b> free.`;
+    $('#storProt').innerHTML=s.storage?'<span class="good">✓ Kept in your own folder.</span> Clearing Chrome, updating or even reinstalling Qiyam does not remove it.':'<span class="bad">Qiyam may not use its folder yet.</span>';
+    $('#storBtn').hidden=true}catch(e){}return}
   try{
     const e=await navigator.storage.estimate(),pr=navigator.storage.persisted?await navigator.storage.persisted():false;storPersisted=pr;
     $('#storUse').innerHTML=`Qiyam has saved <b>${gb(e.usage||0)}</b> on this phone. It may use about <b>${gb(Math.max(0,(e.quota||0)-(e.usage||0)))}</b> more.`;
@@ -749,14 +756,15 @@ async function storCheck(){ // how much Qiyam has saved, how much room it has, a
   }catch(x){$('#storUse').textContent='This phone does not report storage to apps.'}
 }
 async function storProtect(ask){
+  if(NAT)return true;
   try{if(!navigator.storage||!navigator.storage.persist)return false;if(await navigator.storage.persisted())return true;const ok=await navigator.storage.persist();if(ask)toast(ok?'Your downloads are now protected.':'Chrome did not allow protection yet. Keep Qiyam installed on your home screen and use it regularly; it will be granted.');storCheck();return ok}catch(e){return false}
 }
 $('#storBtn').onclick=()=>storProtect(true);
 // ask quietly every time the app opens; if Chrome ever withdraws protection that it had granted, say so at once
-(async()=>{let was=false;try{was=localStorage.getItem('qiyamProt')==='1'}catch(e){}
+if(!NAT)(async()=>{let was=false;try{was=localStorage.getItem('qiyamProt')==='1'}catch(e){}
   const ok=await storProtect(false);
   try{if(ok)localStorage.setItem('qiyamProt','1');else if(was){localStorage.setItem('qiyamProt','0');setTimeout(()=>toast('Warning: Chrome has turned off protection for your downloads. Open Downloads and tap Protect.'),2500)}}catch(e){}})();
-const hasCache='caches' in window;
+const hasCache=NAT?true:'caches' in window;
 const mb=b=>b>=1e9?(b/1e9).toFixed(2)+' GB':Math.max(0.1,b/1e6).toFixed(b<1e7?1:0)+' MB';
 async function showStorage(){
   if(!navigator.storage||!navigator.storage.estimate)return;
@@ -769,11 +777,12 @@ async function prepText(){
 let dl=null;
 const CACHES=()=>caches.keys().then(ks=>ks.filter(k=>k.startsWith('qiyam-')));
 async function savedSet(){ // every URL saved on this device, across Qiyam's caches
+  if(NAT){try{return new Set((await NAT.list()).urls)}catch(e){return new Set()}}
   const set=new Set();if(!hasCache)return set;
   for(const name of await CACHES()){const c=await caches.open(name);(await c.keys()).forEach(r=>set.add(r.url))}
   return set;
 }
-const abs=u=>new URL(u,location.href).href;
+const abs=u=>new URL(u,SITE||location.href).href;
 const allRefs=()=>S.flatMap((x,i)=>Array.from({length:x.c},(_,j)=>[i+1,j+1]));
 const verseUrl=(folder,s,a)=>AUDIO+folder+'/'+p3(s)+p3(a)+'.mp3';
 const ITEMS=[ // whole-Quran download items: each knows exactly which files make it complete
@@ -880,6 +889,7 @@ function autoResume(){
 async function startDownload(id){
   if(dl){toast('A download is already running.');return}
   const it=[SEL,ALL,...ITEMS].find(x=>x.id===id);if(!it)return;
+  if(NAT)return natDownload(id,it);
   let prot=false;try{if(navigator.storage&&navigator.storage.persist)prot=(await navigator.storage.persisted())||(await navigator.storage.persist())}catch(e){}
   const urls=await it.urls(),have=await savedSet(),todo=urls.filter(u=>!have.has(u));
   if(!prot&&todo.length>200&&!confirm('Chrome has not protected Qiyam’s storage on this phone yet.\n\nWithout protection, Chrome may delete downloads when the phone runs low on space.\n\nDownload anyway?'))return;
@@ -914,12 +924,14 @@ async function startDownload(id){
 async function removeItem(id,btn){
   const it=[SEL,ALL,...ITEMS].find(x=>x.id===id);
   if(!confirm(`Remove “${it.title}” from this phone?\n\nYou would need the internet to download it again.`))return;
-  const urls=await it.urls(),c=await caches.open(AUDC),m=await caches.open('qiyam-mushaf-v1');store.set('userRemoved',Date.now());
+  store.set('userRemoved',Date.now());
+  if(NAT){await NAT.remove({urls:await it.urls()});toast('Removed from this phone.');renderDownloads();return}
+  const urls=await it.urls(),c=await caches.open(AUDC),m=await caches.open('qiyam-mushaf-v1');
   await Promise.all(urls.map(u=>Promise.all([c.delete(u),m.delete(u)])));toast('Removed from this phone.');renderDownloads();
 }
 $('#viewDownloads').addEventListener('click',e=>{
   const g=e.target.closest('[data-dlgo]');if(g){startDownload(g.dataset.dlgo);return}
-  if(e.target.closest('[data-dlstop]')){if(dl){dl.stop=true;dl.user=true}return}
+  if(e.target.closest('[data-dlstop]')){if(dl){dl.stop=true;dl.user=true;if(NAT)NAT.stopDownload()}return}
   const r=e.target.closest('[data-dlrm]');if(r)removeItem(r.dataset.dlrm,r);
 });
 ['#dlRec','#dlEn','#dlTf'].forEach(id=>$(id).addEventListener('change',()=>{if(!dl)renderDownloads()}));
@@ -939,16 +951,16 @@ $('#dlClear').onclick=async e=>{
   const b=e.currentTarget;
   if(!confirm('Remove ALL downloaded audio from this phone?\n\nEvery recitation, translation and tafsir recording you saved will be deleted. You would need the internet to download them again.'))return;
   store.set('userRemoved',Date.now());
-  if(dl){dl.stop=true;dl.user=true}
+  if(dl){dl.stop=true;dl.user=true;if(NAT)NAT.stopDownload()}
   try{localStorage.removeItem(RESUME)}catch(e){}
-  if(hasCache)await caches.delete(AUDC);toast('Downloaded audio removed. Text stays available offline.');renderDownloads();
+  if(NAT)await NAT.removeAudio();else if(hasCache)await caches.delete(AUDC);toast('Downloaded audio removed. Text stays available offline.');renderDownloads();
 };
 
 /* ---------- Mushaf: the standard 604-page Madinah Mushaf ---------- */
 const MZ={fav:store.get('mfav',[]),p:Math.min(604,Math.max(1,+store.get('mpage',1)||1)),d:null,marks:store.get('mmarks',[]),tab:'s',follow:false,z:Math.min(3,Math.max(1,+store.get('mzoom',1)||1)),fs:Math.min(60,Math.max(22,+store.get('mfont',34)||34)),mode:store.get('mmode','page')==='text'?'text':'page',cur:null};
 const arD=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const JUZ_AR=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر','الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر','التاسع عشر','العشرون','الحادي والعشرون','الثاني والعشرون','الثالث والعشرون','الرابع والعشرون','الخامس والعشرون','السادس والعشرون','السابع والعشرون','الثامن والعشرون','التاسع والعشرون','الثلاثون'];
-const mUrl=p=>'mushaf/'+p3(p)+'.webp';
+const mUrl=p=>SITE+'mushaf/'+p3(p)+'.webp';
 const CUM=(()=>{const c=[0];S.forEach(x=>c.push(c[c.length-1]+x.c));return c})(); // verses before each surah
 const gIdx=(s,a)=>CUM[s-1]+a;
 function mData(){
@@ -1335,8 +1347,10 @@ const keeper=(()=>{
   for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.round((Math.random()*2-1)*14),true);
   const el=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'})));el.loop=true;el.preload='auto';return el;
 })();
+let natAlive=false;
 function keepAwakeAudio(){
   let want=false;try{want=playing||rWant||(tp.on&&!tpIsPaused())}catch(e){want=playing||rWant}
+  if(NAT&&want!==natAlive){natAlive=want;NAT.keepAlive({on:want}).catch(()=>{})}
   if(want&&keeper.paused)keeper.play().catch(()=>{});else if(!want&&!keeper.paused)keeper.pause();
 }
 setInterval(keepAwakeAudio,4000);
@@ -1422,8 +1436,9 @@ $('#flAdd').onclick=()=>openPicker();
 $('#flClear').onclick=()=>{if(!confirm('Clear your whole focus list?'))return;FL.items=[];flActivate('all');toast('Your focus list is clear. Tap Add verses to start a new one.')};
 
 /* ---------- app version: shown in Settings, and announced once after each update ---------- */
-const APP_VERSION={n:36,date:'13 December 2026'};
+const APP_VERSION={n:37,date:'13 December 2026'};
 const NEWS=[
+  [37,'13 Dec 2026','Ready for the Qiyam Android app: downloads kept in your own folder (Internal storage/Qiyam), reciting and downloading with the screen locked, and updates that arrive by themselves.'],
   [36,'13 Dec 2026','A warning appears straight away if Chrome ever turns off the protection for your downloads.'],
   [35,'12 Dec 2026','Downloads safeguarded: app updates can never remove saved recitations, Mushaf pages, translation or tafsir; large downloads check that Chrome’s protection is on first.'],
   [34,'12 Dec 2026','Clearer wording on the Downloads screen.'],
@@ -1445,6 +1460,7 @@ verRender();
 (()=>{const seen=+store.get('verSeen',0);if(seen&&seen<APP_VERSION.n)setTimeout(()=>toast(`Qiyam updated to version ${APP_VERSION.n}. See what’s new in Settings.`),1500);store.set('verSeen',APP_VERSION.n)})();
 $('#verCheck').onclick=async()=>{
   const st=$('#verState');
+  if(NAT)return natCheckUpdates(true);
   if(!('serviceWorker' in navigator)){st.textContent='This browser cannot check for updates.';return}
   st.textContent='Checking…';
   try{
@@ -1464,7 +1480,7 @@ function offRender(){
   $('#offBar').style.width=pc.toFixed(1)+'%';
   const go=$('#offGo'),set=(cls,icon,head,det)=>{st.className='offstat '+cls;$('#offIcon').textContent=icon;$('#offHead').textContent=head;$('#offDet').textContent=det};
   if(!tot){set('','…','Checking what is on your phone…','');go.disabled=true;go.textContent='Please wait…';return}
-  if(run){set('run',Math.floor(pc)+'%',`Downloading… ${have.toLocaleString()} of ${tot.toLocaleString()} files`,'Keep Qiyam open. If it is interrupted, it carries on by itself next time.');go.disabled=false;go.textContent='Stop';go.dataset.act='stop';return}
+  if(run){set('run',Math.floor(pc)+'%',`Downloading… ${have.toLocaleString()} of ${tot.toLocaleString()} files`,NAT?'You can lock the screen or use other apps. Progress shows in a notification.':'Keep Qiyam open. If it is interrupted, it carries on by itself next time.');go.disabled=false;go.textContent='Stop';go.dataset.act='stop';return}
   if(busy){set('run','…','Another download is running','Wait for it to finish, or stop it under More download options.');go.disabled=true;go.textContent='Please wait…';return}
   if(!miss){set('ok','✓','Everything is on your phone','Qiyam works fully without the internet: all reciters, the Mushaf, translation and tafsir.');go.disabled=true;go.textContent='✓ All saved';go.dataset.act='';return}
   const first=!have;
@@ -1472,9 +1488,12 @@ function offRender(){
   go.disabled=!navigator.onLine;go.dataset.act='go';
   go.textContent=navigator.onLine?(first?'Download everything for offline use':`Download the ${miss.toLocaleString()} missing file${miss>1?'s':''}`):'Connect to the internet to download';
 }
-$('#offGo').onclick=()=>{const a2=$('#offGo').dataset.act;if(a2==='stop'){if(dl){dl.stop=true;dl.user=true}}else if(a2==='go')startDownload('all')};
+$('#offGo').onclick=()=>{const a2=$('#offGo').dataset.act;if(a2==='stop'){if(dl){dl.stop=true;dl.user=true;if(NAT)NAT.stopDownload()}}else if(a2==='go')startDownload('all')};
 addEventListener('online',()=>offRender());addEventListener('offline',()=>offRender());
 async function offStorage(){
+  if(NAT){try{const s=await NAT.stats();
+    $('#offStor').innerHTML=s.storage?`${gb(s.bytes)} saved in <b>Internal storage/Qiyam</b> · ${gb(s.free)} free<br><small>This folder is yours. Clearing Chrome, updating Qiyam or reinstalling it does not remove it.</small>`:'<span class="bad">Qiyam needs permission to use its folder.</span><button type="button" id="offProt">Allow</button>';
+    const b=$('#offProt');if(b)b.onclick=()=>natSetup(true)}catch(e){}return}
   try{const e=await navigator.storage.estimate(),pr=navigator.storage.persisted?await navigator.storage.persisted():false;
     $('#offStor').innerHTML=`${gb(e.usage||0)} saved on this phone · ${pr?'<span class="good">protected ✓</span><br><small>Chrome will not clear these to free space. Only clearing Chrome’s data, clearing Qiyam’s site storage or uninstalling Qiyam would remove them.</small>':'<span class="bad">not protected</span><button type="button" id="offProt">Protect</button>'}`;
     const b=$('#offProt');if(b)b.onclick=()=>storProtect(true).then(offStorage);
@@ -1483,6 +1502,18 @@ async function offStorage(){
 /* the offline check: exactly what is and isn't on the phone, and whether the app can find it */
 $('#offChkGo').onclick=async()=>{
   const out=$('#offRep');out.textContent='Checking…';const L=[];
+  if(NAT){try{
+    const i=await NAT.info(),s=await NAT.stats(),have=await savedSet();haveCache=have;
+    L.push(`Qiyam version ${APP_VERSION.n} · app ${i.appName} · screens version ${i.webVersion}`);
+    L.push(`Folder: ${i.folder} · ${i.storage?'allowed':'NOT allowed'} · ${s.files.toLocaleString()} files, ${gb(s.bytes)} · ${gb(s.free)} free`);
+    L.push(`Notifications ${i.notifications?'on':'off'} · background playback ${i.battery?'allowed':'limited by battery saver'}`);
+    L.push('');L.push('By item:');
+    for(const it of ITEMS){const urls=await it.urls(),n=urls.filter(u=>have.has(u)).length;L.push(`  ${n===urls.length?'✓':'✗'} ${it.title}: ${n} of ${urls.length}`)}
+    L.push('');L.push('Sample files:');
+    for(const u of [abs(mUrl(562)),abs(mUrl(1)),RECITERS[1].surah+'021.mp3',RECITERS[0].surah+'021.mp3',AUDIO+'Alafasy_128kbps/021001.mp3',abs(NARR+'en/021001.mp3')])
+      L.push(`  ${have.has(u)?'✓ saved':'✗ not saved'} — ${u.replace(/^https?:\/\//,'').slice(0,70)}`);
+  }catch(x){L.push('The check stopped: '+(x&&x.message||x))}
+  out.textContent=L.join('\n');return}
   try{
     const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
     L.push(`Qiyam version ${APP_VERSION.n} · offline helper ${reg&&reg.active?'running':'NOT running'}${navigator.serviceWorker&&navigator.serviceWorker.controller?'':' (not in control of this page)'}`);
@@ -1511,7 +1542,7 @@ if(hm&&!fromList){if(!applyFocus(start,true))applyFocus('1',true)}
 else if(Array.isArray(FL.items)){FL.items=FL.items.filter(x=>parseFocus(x).refs.length);flActivate(FL.active)}
 else if(!applyFocus(start,true))applyFocus('1',true);
 if(synth&&synth.onvoiceschanged!==undefined)synth.onvoiceschanged=()=>{};
-if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){
+if(!NAT&&'serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){
   const had=!!navigator.serviceWorker.controller;
   setTimeout(autoResume,4000);
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});setInterval(()=>r.update().catch(()=>{}),30*60*1000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wakeT=Date.now();r.update().catch(()=>{})}})}).catch(()=>{});
@@ -1525,7 +1556,74 @@ function showUpdate(){
   if(document.getElementById('updBar'))return;
   const b=document.createElement('button');b.id='updBar';b.type='button';b.className='updbar';
   b.textContent='Qiyam has been updated — tap here to load the new version';
-  b.onclick=()=>{if(dl){toast('Finish or stop the download first.');return}location.reload()};document.body.appendChild(b);
+  b.onclick=()=>{if(dl&&!NAT){toast('Finish or stop the download first.');return}if(NAT)NAT.applyWeb();else location.reload()};document.body.appendChild(b);
+}
+/* ---------- the Qiyam Android app: its own folder, downloads that carry on with the screen off, and updates ---------- */
+let natChecked=0;
+function natPaint(){
+  if(!dl)return;const it=[SEL,ALL,...ITEMS].find(x=>x.id===dl.id),b=document.querySelector(`[data-dl="${dl.id}"]`);
+  if(b&&it)b.innerHTML=itemHTML(it,dl.have,dl.total,true);offRender();
+  $('#pgTitle').textContent=view==='downloads'&&dl.total?`Downloads · ${Math.floor(dl.have/dl.total*100)}%`:VIEWS[view][1];
+}
+async function natDownload(id,it){
+  let i;try{i=await NAT.info()}catch(e){toast('Qiyam could not reach its folder.');return}
+  if(!i.storage){natSetup(true);toast('First allow Qiyam to use its folder (step 1 above).');return}
+  if(!navigator.onLine){toast('Connect to the internet to download.');return}
+  const urls=await it.urls();
+  dl={id,stop:false,user:false,have:(dlState[id]&&dlState[id].n)||0,total:urls.length,fail:0};
+  try{localStorage.setItem(RESUME,id)}catch(e){}
+  document.querySelectorAll('[data-dlgo]').forEach(b=>b.disabled=true);natPaint();
+  try{await NAT.download({id,urls})}catch(e){dl=null;toast('The download could not start: '+(e&&e.message||e));renderDownloads()}
+}
+function natProgress(o){
+  if(!o||!o.id)return;
+  if(!dl||dl.id!==o.id){if(!o.running)return;dl={id:o.id,stop:false,user:false,have:0,total:0,fail:0}}
+  dl.have=o.have;dl.total=o.total;dl.fail=o.fail;
+  if(o.running){natPaint();return}
+  const r=dl,it=[SEL,ALL,...ITEMS].find(x=>x.id===r.id)||{title:'Download'};dl=null;lastEnd=Date.now();$('#pgTitle').textContent=VIEWS[view][1];
+  const full=o.error==='full',perm=o.error==='storage';
+  if(o.stopped||(!full&&!perm&&!r.fail&&r.have>=r.total)){try{localStorage.removeItem(RESUME)}catch(e){}}
+  toast(perm?'Qiyam needs permission to use its folder. Open Downloads to allow it.':full?'Your phone is out of space. Free some up, then tap Continue download.':o.stopped?`Stopped at ${Math.floor(r.have/Math.max(1,r.total)*100)}%. Tap Continue download to carry on.`:r.fail?`${r.fail} file${r.fail===1?'':'s'} could not be saved even after 4 tries — tap Continue download to fetch just those.`:`${it.title}: 100% saved for offline use.`);
+  renderDownloads();
+}
+async function natSetup(force){
+  const card=$('#natSetup');if(!card)return;
+  let i;try{i=await NAT.info()}catch(e){return}
+  const ok={storage:i.storage,notifications:i.notifications,battery:i.battery};
+  card.querySelectorAll('[data-ns]').forEach(r=>{const d=!!ok[r.dataset.ns];r.classList.toggle('done',d);r.querySelector('.nsi').textContent=d?'✓':r.dataset.n;r.querySelector('button').hidden=d});
+  const need=!ok.storage||!ok.notifications||!ok.battery;card.hidden=!need;
+  if(ok.storage&&!natSetup.had&&view==='downloads'&&!dl)renderDownloads();
+  natSetup.had=ok.storage;
+  if(need&&(force||!store.get('natSetupSeen',0))){store.set('natSetupSeen',1);setView('downloads')}
+}
+function natAppBar(r){
+  if(document.getElementById('appBar'))return;
+  const b=document.createElement('button');b.id='appBar';b.type='button';b.className='updbar';
+  b.textContent='A new version of the Qiyam app is ready — tap to install. Your downloads stay.';
+  b.onclick=async()=>{b.textContent='Downloading the update…';
+    try{await NAT.installApp({url:r.appUrl});b.remove()}
+    catch(e){const m=String(e&&e.message||e);b.textContent=m.includes('permission')?'Allow “Install unknown apps” for Qiyam, come back, then tap here again.':'The update could not be downloaded. Tap to try again.'}};
+  document.body.appendChild(b);
+}
+async function natCheckUpdates(manual){
+  natChecked=Date.now();const st=$('#verState');
+  if(manual)st.textContent='Checking…';
+  let r;try{r=await NAT.checkUpdates()}catch(e){if(manual)st.textContent='Could not check. Try again shortly.';return}
+  const webNew=r.webReady>APP_VERSION.n,appNew=r.appLatest>r.appCode&&r.appUrl;
+  if(appNew)natAppBar(r);
+  if(webNew){if(manual){st.textContent=`Version ${r.webReady} is ready. Loading it now…`;setTimeout(()=>NAT.applyWeb(),1200)}else showUpdate()}
+  else if(manual)st.textContent=!navigator.onLine?'You are offline. Connect to the internet to check.':appNew?'A new version of the app itself is ready. Tap the bar at the bottom to install it.':`You have the newest version (${APP_VERSION.n}).`;
+}
+if(NAT){
+  document.documentElement.classList.add('native');
+  NAT.addListener('dl',natProgress);
+  NAT.addListener('web',()=>{const idle=!playing&&ra.paused&&!dl&&!(typeof tp!=='undefined'&&tp.on);if(idle&&Date.now()-wakeT<30000)NAT.applyWeb();else showUpdate()});
+  NAT.downloadState().then(o=>{if(o&&o.running)natProgress(o)}).catch(()=>{});
+  NAT.info().then(i=>{$('#verDate').textContent=`· ${APP_VERSION.date} · app ${i.appName}`}).catch(()=>{});
+  $('#natSetup').addEventListener('click',e=>{const b=e.target.closest('[data-nsgo]');if(!b)return;const k=b.dataset.nsgo;
+    (k==='storage'?NAT.requestStorage():k==='notifications'?NAT.requestNotifications():NAT.requestBattery()).then(()=>setTimeout(()=>natSetup(false),800)).catch(()=>{})});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;wakeT=Date.now();natSetup(false);if(Date.now()-natChecked>30*60*1000)natCheckUpdates(false)});
+  setTimeout(()=>natSetup(false),600);setTimeout(autoResume,4000);setTimeout(()=>natCheckUpdates(false),8000);
 }
 setTimeout(prepText,2500);
 setView('home'); // the app always opens on the Focus home page

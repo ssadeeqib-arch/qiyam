@@ -5,7 +5,7 @@
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1c2aa8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self' blob: https://everyayah.com https://*.everyayah.com https://*.mp3quran.net; connect-src 'self' https://api.alquran.cloud https://cdn.jsdelivr.net https://everyayah.com https://*.everyayah.com https://*.mp3quran.net; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://ssadeeqib-arch.github.io; media-src 'self' blob: https://ssadeeqib-arch.github.io https://everyayah.com https://*.everyayah.com https://*.mp3quran.net; connect-src 'self' https://ssadeeqib-arch.github.io https://api.alquran.cloud https://cdn.jsdelivr.net https://everyayah.com https://*.everyayah.com https://*.mp3quran.net; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Qiyam — Quran Focus</title>
 <link rel="manifest" href="manifest.webmanifest?v=3">
 <link rel="icon" href="qiyam-ring-48.png" type="image/png">
@@ -33,6 +33,10 @@ button{cursor:pointer}
 .btn.ghost{background:transparent}
 .ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.natsetup .nsrow{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line,rgba(0,0,0,.08))}
+.natsetup .nsrow div{flex:1;display:flex;flex-direction:column;gap:2px}.natsetup .nsrow span:not(.nsi){font-size:13px;opacity:.75}
+.natsetup .nsi{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#f3b400;color:#1d1a15}
+.natsetup .nsrow.done .nsi{background:#0e9a6c;color:#fff}
 </style>
 </head>
 <body>
@@ -367,6 +371,12 @@ body.hide .v .arT{cursor:pointer}
   </div>
 </section>
 <section class="view wrap" id="viewDownloads" hidden aria-labelledby="offh">
+<div class="card natsetup" id="natSetup" hidden><h2>Set up Qiyam on this phone</h2>
+  <p class="hint">Three quick permissions. Each one opens a phone setting: switch it on, then come back here.</p>
+  <div class="nsrow" data-ns="storage" data-n="1"><span class="nsi">1</span><div><b>Your own folder</b><span>Downloads are kept in Internal storage/Qiyam, where clearing Chrome or reinstalling Qiyam cannot remove them. Android calls this “All files access”.</span></div><button class="btn pri" type="button" data-nsgo="storage">Allow</button></div>
+  <div class="nsrow" data-ns="notifications" data-n="2"><span class="nsi">2</span><div><b>Notifications</b><span>Shows download progress, and “Qiyam is reciting” while the screen is locked.</span></div><button class="btn" type="button" data-nsgo="notifications">Allow</button></div>
+  <div class="nsrow" data-ns="battery" data-n="3"><span class="nsi">3</span><div><b>Keep reciting when locked</b><span>Stops battery saving from pausing Qiyam in the background.</span></div><button class="btn" type="button" data-nsgo="battery">Allow</button></div>
+</div>
 <div class="card offmain" id="offMain">
   <h2 id="offh">Offline</h2>
   <div class="offstat" id="offStat"><span class="oi" id="offIcon">…</span><div><b id="offHead">Checking what is on your phone…</b><span id="offDet"></span></div></div>
@@ -953,6 +963,6 @@ body{padding-bottom:calc(var(--pbh,64px) + 24px + env(safe-area-inset-bottom))}
 .brand .pg{color:rgba(255,255,255,.82)}
 .surahHead .ar{color:var(--deep)}
 </style>
-<script src="app.js?v=36"></script>
+<script src="app.js?v=37"></script>
 </body>
 </html>

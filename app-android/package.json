@@ -1,0 +1,13 @@
+{
+  "name": "qiyam-android",
+  "version": "1.0.0",
+  "description": "Qiyam as a standalone Android app",
+  "scripts": {},
+  "license": "ISC",
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/cli": "^7.6.11",
+    "@capacitor/core": "^7.6.11"
+  },
+  "private": true
+}

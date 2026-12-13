@@ -1,0 +1,100 @@
+name: Android app
+
+# Builds the Qiyam Android app and publishes it as a GitHub release (tag android-<build number>).
+# Screens and features reach the installed app without this build (the app fetches them from the site);
+# this runs only when the Android part itself changes.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "app-android/**"
+      - ".github/workflows/android.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Is the signing password set?
+        id: pass
+        env:
+          QIYAM_SIGNING_PASS: ${{ secrets.QIYAM_SIGNING_PASS }}
+        run: |
+          if [ -n "$QIYAM_SIGNING_PASS" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"
+          else echo "::warning::QIYAM_SIGNING_PASS is not set yet: building a test copy only (no release)."; echo "ok=0" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Signing key (created once, then reused)
+        if: steps.pass.outputs.ok == '1'
+        env:
+          QIYAM_SIGNING_PASS: ${{ secrets.QIYAM_SIGNING_PASS }}
+        run: |
+          f=app-android/signing/qiyam-release.p12.enc
+          if [ ! -f "$f" ]; then
+            mkdir -p app-android/signing
+            keytool -genkeypair -keystore "$RUNNER_TEMP/qiyam.p12" -storetype PKCS12 -alias qiyam -keyalg RSA -keysize 4096 \
+              -validity 36500 -dname "CN=Sadiq, O=Qiyam, C=NG" -storepass "$QIYAM_SIGNING_PASS" -keypass "$QIYAM_SIGNING_PASS"
+            openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in "$RUNNER_TEMP/qiyam.p12" -out "$f" -pass env:QIYAM_SIGNING_PASS
+            git config user.name "Qiyam build"
+            git config user.email "ssadeeqib-arch@users.noreply.github.com"
+            git add "$f"
+            git commit -m "Android app signing key (encrypted with the QIYAM_SIGNING_PASS secret)"
+            git pull --rebase -q origin main && git push -q origin HEAD:main
+          else
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in "$f" -out "$RUNNER_TEMP/qiyam.p12" -pass env:QIYAM_SIGNING_PASS
+          fi
+          echo "QIYAM_KEYSTORE=$RUNNER_TEMP/qiyam.p12" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Web files and Capacitor
+        working-directory: app-android
+        run: |
+          python3 ../tools/native_web.py
+          ./build-web.sh
+          npm ci
+          npx cap sync android
+
+      - name: Test build (no signing password yet)
+        if: steps.pass.outputs.ok != '1'
+        working-directory: app-android/android
+        run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug
+
+      - name: Build the app
+        if: steps.pass.outputs.ok == '1'
+        working-directory: app-android/android
+        env:
+          QIYAM_SIGNING_PASS: ${{ secrets.QIYAM_SIGNING_PASS }}
+          QIYAM_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/qiyam.apk"
+          "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner verify --print-certs "$RUNNER_TEMP/qiyam.apk" | head -3
+
+      - name: Publish the release
+        if: steps.pass.outputs.ok == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          N: ${{ github.run_number }}
+        run: |
+          gh release create "android-$N" "$RUNNER_TEMP/qiyam.apk" --title "Qiyam app 1.$N" --latest \
+            --notes "Install file for the Qiyam Android app, build 1.$N. Download qiyam.apk on your phone and open it."

@@ -1,0 +1,15 @@
+{
+  "appId": "com.sadiq.qiyam",
+  "appName": "Qiyam",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "adjustMarginsForEdgeToEdge": "force",
+    "backgroundColor": "#0B203F"
+  },
+  "server": {
+    "androidScheme": "https",
+    "hostname": "localhost"
+  },
+  "backgroundColor": "#0B203F"
+}
