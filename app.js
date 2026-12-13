@@ -752,7 +752,10 @@ async function storProtect(ask){
   try{if(!navigator.storage||!navigator.storage.persist)return false;if(await navigator.storage.persisted())return true;const ok=await navigator.storage.persist();if(ask)toast(ok?'Your downloads are now protected.':'Chrome did not allow protection yet. Keep Qiyam installed on your home screen and use it regularly; it will be granted.');storCheck();return ok}catch(e){return false}
 }
 $('#storBtn').onclick=()=>storProtect(true);
-storProtect(false); // ask quietly every time the app opens
+// ask quietly every time the app opens; if Chrome ever withdraws protection that it had granted, say so at once
+(async()=>{let was=false;try{was=localStorage.getItem('qiyamProt')==='1'}catch(e){}
+  const ok=await storProtect(false);
+  try{if(ok)localStorage.setItem('qiyamProt','1');else if(was){localStorage.setItem('qiyamProt','0');setTimeout(()=>toast('Warning: Chrome has turned off protection for your downloads. Open Downloads and tap Protect.'),2500)}}catch(e){}})();
 const hasCache='caches' in window;
 const mb=b=>b>=1e9?(b/1e9).toFixed(2)+' GB':Math.max(0.1,b/1e6).toFixed(b<1e7?1:0)+' MB';
 async function showStorage(){
@@ -1419,8 +1422,9 @@ $('#flAdd').onclick=()=>openPicker();
 $('#flClear').onclick=()=>{if(!confirm('Clear your whole focus list?'))return;FL.items=[];flActivate('all');toast('Your focus list is clear. Tap Add verses to start a new one.')};
 
 /* ---------- app version: shown in Settings, and announced once after each update ---------- */
-const APP_VERSION={n:35,date:'12 December 2026'};
+const APP_VERSION={n:36,date:'13 December 2026'};
 const NEWS=[
+  [36,'13 Dec 2026','A warning appears straight away if Chrome ever turns off the protection for your downloads.'],
   [35,'12 Dec 2026','Downloads safeguarded: app updates can never remove saved recitations, Mushaf pages, translation or tafsir; large downloads check that Chrome’s protection is on first.'],
   [34,'12 Dec 2026','Clearer wording on the Downloads screen.'],
   [33,'12 Dec 2026','Qiyam opens instantly from your phone, even when mobile data is weak or slow. Updates still arrive on their own and the app restarts into them.'],
