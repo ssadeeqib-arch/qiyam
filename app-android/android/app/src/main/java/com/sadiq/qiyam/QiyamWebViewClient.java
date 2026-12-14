@@ -132,12 +132,13 @@ public class QiyamWebViewClient extends BridgeWebViewClient {
                 h.put("Content-Range", "bytes */" + len);
                 return new WebResourceResponse(mime, enc, 416, "Range Not Satisfiable", h, new ByteArrayInputStream(new byte[0]));
             }
-            FileInputStream in = new FileInputStream(f);
-            in.getChannel().position(s);
+            // Android's WebView moves to the start of the requested range itself (it skips the stream we hand it),
+            // so the stream must begin at byte 0. Positioning it here as well skipped twice, which stopped long
+            // recordings part-way and broke seeking (fixed in build 4).
             long n = e - s + 1;
             h.put("Content-Range", "bytes " + s + "-" + e + "/" + len);
             h.put("Content-Length", String.valueOf(n));
-            return new WebResourceResponse(mime, enc, 206, "Partial Content", h, new Limited(in, n));
+            return new WebResourceResponse(mime, enc, 206, "Partial Content", h, new FileInputStream(f));
         }
         h.put("Content-Length", String.valueOf(len));
         return new WebResourceResponse(mime, enc, 200, "OK", h, new FileInputStream(f));

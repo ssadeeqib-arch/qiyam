@@ -1436,8 +1436,9 @@ $('#flAdd').onclick=()=>openPicker();
 $('#flClear').onclick=()=>{if(!confirm('Clear your whole focus list?'))return;FL.items=[];flActivate('all');toast('Your focus list is clear. Tap Add verses to start a new one.')};
 
 /* ---------- app version: shown in Settings, and announced once after each update ---------- */
-const APP_VERSION={n:37,date:'13 December 2026'};
+const APP_VERSION={n:38,date:'14 December 2026'};
 const NEWS=[
+  [38,'14 Dec 2026','App build 4: long recordings no longer stop part-way, and jumping within a recording (seeking, changing reciter mid-surah) works. Offline check now tests a long recording.'],
   [37,'13 Dec 2026','Ready for the Qiyam Android app: downloads kept in your own folder (Internal storage/Qiyam), reciting and downloading with the screen locked, and updates that arrive by themselves.'],
   [36,'13 Dec 2026','A warning appears straight away if Chrome ever turns off the protection for your downloads.'],
   [35,'12 Dec 2026','Downloads safeguarded: app updates can never remove saved recitations, Mushaf pages, translation or tafsir; large downloads check that Chrome’s protection is on first.'],
@@ -1512,6 +1513,21 @@ $('#offChkGo').onclick=async()=>{
     L.push('');L.push('Sample files:');
     for(const u of [abs(mUrl(562)),abs(mUrl(1)),RECITERS[1].surah+'021.mp3',RECITERS[0].surah+'021.mp3',AUDIO+'Alafasy_128kbps/021001.mp3',abs(NARR+'en/021001.mp3')])
       L.push(`  ${have.has(u)?'✓ saved':'✗ not saved'} — ${u.replace(/^https?:\/\//,'').slice(0,70)}`);
+    L.push('');L.push('Long recording test (Az-Zumar, Alafasy):');
+    const lu=RECITERS[0].surah+'039.mp3';
+    if(!have.has(lu))L.push('  – not saved, so not tested');
+    else{
+      out.textContent=L.join('\n')+'\n  testing…';
+      try{const g=async(x,y)=>new Uint8Array(await (await fetch(lu,{headers:{Range:`bytes=${x}-${y}`}})).arrayBuffer());
+        const x=await g(5000000,5000031),y=await g(5000016,5000031),ok=x.length===32&&y.length===16&&y.every((v,i)=>v===x[i+16]);
+        L.push(`  ${ok?'✓':'✗'} reading from the middle of the file`)}catch(e){L.push('  ✗ reading from the middle: '+(e&&e.message||e))}
+      L.push('  '+await new Promise(res=>{const el=new Audio();el.muted=true;el.preload='auto';let done=false;
+        const fin=m=>{if(done)return;done=true;try{el.pause();el.removeAttribute('src');el.load()}catch(e){}res(m)};
+        el.onerror=()=>fin('✗ the player reported an error');
+        el.onloadedmetadata=()=>{const at=el.duration*0.8;el.currentTime=at;el.play().catch(()=>{});
+          setTimeout(()=>fin(el.currentTime>at+1?`✓ jumped to ${fmt(at)} and kept playing`:`✗ stuck at ${fmt(el.currentTime)}`),5000)};
+        el.src=lu;setTimeout(()=>fin('✗ did not start within 20 seconds'),20000)}));
+    }
   }catch(x){L.push('The check stopped: '+(x&&x.message||x))}
   out.textContent=L.join('\n');return}
   try{
