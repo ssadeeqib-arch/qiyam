@@ -1,19 +1,8 @@
 {
- "surah_files": 342,
+ "surah_files": 0,
  "surah_problems": [],
- "verse_files": 12472,
+ "verse_files": 0,
  "verse_problems": [],
- "surahs_with_pauses_over_5s": 1,
- "pauses": [
-  [
-   "yasser-dosari",
-   20,
-   [
-    [
-     1447.3,
-     8.0
-    ]
-   ]
-  ]
- ]
+ "surahs_with_pauses_over_5s": 0,
+ "pauses": []
 }
