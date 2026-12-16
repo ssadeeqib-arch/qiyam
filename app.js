@@ -1393,6 +1393,7 @@ function watchInterruptions(el,wants,label){
   resume.list.push({el,wants,label});
 }
 function tryResume(){
+  if(focusLost)return;   // a call or an alarm still has the sound: wait for Android to give it back
   for(const r of resume.list){
     const el=r.el;if(!el._cut)continue;
     if(!r.wants()||Date.now()-el._cut>45*60*1000){el._cut=0;continue}   // you paused meanwhile, or it has been a long time
@@ -1405,6 +1406,23 @@ addEventListener('focus',()=>setTimeout(tryResume,300));
 watchInterruptions(au,()=>playing,'Recitation');
 watchInterruptions(ra,()=>rWant,'Quran Radio');
 watchInterruptions(tp.au,()=>tp.on&&!tp.userPaused,'Listening');
+// Inside the Android app: a phone call (incoming or outgoing) or an alarm pauses the recitation at once,
+// and it carries on from the same moment as soon as the call or the alarm is over.
+let focusLost=0,ducked=0,synthHeld=0;
+function sysPause(){
+  for(const r of resume.list){const el=r.el;if(!el.paused&&r.wants()){el._cut=Date.now();HTMLMediaElement.prototype.pause.call(el)}}
+  try{if(synth&&synth.speaking&&!synth.paused){synth.pause();synthHeld=1}}catch(e){}
+}
+function sysResume(){
+  focusLost=0;
+  for(const r of resume.list){const el=r.el;if(ducked)el.volume=1;if(!el._cut)continue;if(!r.wants()){el._cut=0;continue}
+    if(el.paused&&el.getAttribute('src'))el.play().then(()=>{if(r.label)toast(`${r.label} continues.`)}).catch(()=>{})}
+  ducked=0;try{if(synthHeld){synth.resume();synthHeld=0}}catch(e){}
+}
+if(NAT)NAT.addListener('focus',o=>{const s=o&&o.state;
+  if(s==='lost'||s==='stolen'){focusLost=Date.now();sysPause()}
+  else if(s==='duck'){ducked=1;for(const r of resume.list)if(!r.el.paused)r.el.volume=0.3}
+  else if(s==='gain')sysResume()});
 
 /* ---------- the focus list: your own playlist of verses ----------
    Add surahs, verses or ranges; play the whole list straight through, or tap ▶ on one part to recite just that one,
@@ -1459,8 +1477,9 @@ $('#flAdd').onclick=()=>openPicker();
 $('#flClear').onclick=()=>{if(!confirm('Clear your whole focus list?'))return;FL.items=[];flActivate('all');toast('Your focus list is clear. Tap Add verses to start a new one.')};
 
 /* ---------- app version: shown in Settings, and announced once after each update ---------- */
-const APP_VERSION={n:39,date:'16 December 2026'};
+const APP_VERSION={n:40,date:'16 December 2026'};
 const NEWS=[
+  [40,'16 Dec 2026','App build 5: a phone call (incoming or outgoing) or an alarm pauses the recitation straight away, and it carries on as soon as the call or alarm is over.'],
   [39,'16 Dec 2026','Focus: your selected verses now flow one into the next without a pause. With Sheikh Asim the recitation plays on continuously. A short breath remains only between repeats of the same verse and when the selection starts again.'],
   [38,'14 Dec 2026','App build 4: long recordings no longer stop part-way, and jumping within a recording (seeking, changing reciter mid-surah) works. Offline check now tests a long recording.'],
   [37,'13 Dec 2026','Ready for the Qiyam Android app: downloads kept in your own folder (Internal storage/Qiyam), reciting and downloading with the screen locked, and updates that arrive by themselves.'],

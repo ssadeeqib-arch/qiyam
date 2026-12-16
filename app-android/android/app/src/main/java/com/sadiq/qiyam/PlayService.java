@@ -7,8 +7,13 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.PowerManager;
 
 import androidx.core.app.NotificationCompat;
@@ -18,7 +23,13 @@ import androidx.core.app.NotificationCompat;
  * the focus list keeps repeating until you stop it. It shows a small "Qiyam is reciting" notification.
  */
 public class PlayService extends Service {
+    /** Told when a call or an alarm takes the sound ("lost"), lowers it briefly ("duck"), or gives it back ("gain"). */
+    public interface FocusListener { void onFocus(String state); }
+
+    public static volatile FocusListener focusListener;
     public static volatile boolean active;
+    private AudioManager am;
+    private AudioFocusRequest focusReq;
     static final String CH = "qiyam-playback";
     static final int NID = 72;
     private PowerManager.WakeLock wl;
@@ -69,13 +80,50 @@ public class PlayService extends Service {
                 wl.acquire(10 * 60 * 60 * 1000L);
             } catch (Exception ignored) {}
         }
+        requestFocus();
         MainActivity.keepWebAlive();
         return START_NOT_STICKY;
+    }
+
+    /**
+     * Registers Qiyam with Android as a media player. Android then tells it the moment a phone call (incoming or
+     * outgoing) or an alarm needs the sound, and again when that is over, so the recitation pauses and carries on.
+     */
+    private void requestFocus() {
+        try {
+            if (am == null) am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            if (focusReq == null) {
+                AudioAttributes attrs = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
+                focusReq = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                    .setAudioAttributes(attrs).setAcceptsDelayedFocusGain(true).setWillPauseWhenDucked(false)
+                    .setOnAudioFocusChangeListener(this::onFocusChange, new Handler(Looper.getMainLooper())).build();
+            }
+            int r = am.requestAudioFocus(focusReq);
+            if (r == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) emit("gain");
+            else if (r == AudioManager.AUDIOFOCUS_REQUEST_DELAYED) emit("lost"); // a call is in progress: wait for it to end
+        } catch (Exception ignored) {}
+    }
+
+    private void onFocusChange(int change) {
+        switch (change) {
+            case AudioManager.AUDIOFOCUS_GAIN: emit("gain"); break;
+            case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK: emit("duck"); break;
+            case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT: emit("lost"); break;
+            case AudioManager.AUDIOFOCUS_LOSS: emit("stolen"); break; // another app started playing for good
+            default: break;
+        }
+    }
+
+    private static void emit(String state) {
+        FocusListener l = focusListener;
+        if (l != null) l.onFocus(state);
     }
 
     @Override
     public void onDestroy() {
         active = false;
+        try { if (am != null && focusReq != null) am.abandonAudioFocusRequest(focusReq); } catch (Exception ignored) {}
         if (wl != null && wl.isHeld()) wl.release();
         wl = null;
         super.onDestroy();

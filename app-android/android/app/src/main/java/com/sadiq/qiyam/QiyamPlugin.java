@@ -43,6 +43,11 @@ public class QiyamPlugin extends Plugin {
         DownloadService.listener = o -> {
             try { notifyListeners("dl", JSObject.fromJSONObject(o), true); } catch (Exception ignored) {}
         };
+        PlayService.focusListener = st -> {
+            JSObject o = new JSObject();
+            o.put("state", st);
+            notifyListeners("focus", o, true);
+        };
         WebUpdater.listener = v -> {
             JSObject o = new JSObject();
             o.put("v", v);
