@@ -70,6 +70,11 @@ public final class SelfUpdater {
     }
 
     static void fetch(Context c) throws Exception {
+        // The update replaces this very app, so its own result message is lost; confirm it on the next start instead.
+        if (lastNote(c).startsWith("Installing build") && prefs(c).getInt("ready", 0) <= currentCode(c)) {
+            note(c, "Updated by itself to build " + currentCode(c) + " ✓");
+            cleanup(c);
+        }
         if (!Net.online(c)) return;
         Map<String, String> h = new HashMap<>();
         h.put("Accept", "application/vnd.github+json");
@@ -105,8 +110,11 @@ public final class SelfUpdater {
         int ready = prefs(c).getInt("ready", 0);
         File apk = apkFile(c);
         if (ready <= currentCode(c) || !apk.isFile()) return;
-        if (!silentPossible(c)) { prefs(c).edit().putInt("tapFor", ready).apply(); return; }
-        if (PlayService.active || DownloadService.last != null && DownloadService.last.optBoolean("running")) return;
+        if (!silentPossible(c)) {
+            note(c, Build.VERSION.SDK_INT < 31 ? "This Android version needs a tap for app updates" : "Qiyam is not yet allowed to install apps (Install unknown apps)");
+            prefs(c).edit().putInt("tapFor", ready).apply(); return;
+        }
+        if (PlayService.playingNow || DownloadService.last != null && DownloadService.last.optBoolean("running")) { note(c, "Waiting: something is playing or downloading"); return; }
         try {
             PackageInstaller pi = c.getPackageManager().getPackageInstaller();
             PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
@@ -124,17 +132,27 @@ public final class SelfUpdater {
                 PendingIntent pend = PendingIntent.getBroadcast(c, 7, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
                 s.commit(pend.getIntentSender());
             }
+            note(c, "Installing build " + ready + "…");
         } catch (Exception e) {
+            note(c, "Could not install by itself: " + e.getMessage());
             prefs(c).edit().putInt("tapFor", ready).apply();
         }
     }
+
+    static void note(Context c, String m) {
+        prefs(c).edit().putString("last", m).putLong("lastAt", System.currentTimeMillis()).apply();
+    }
+
+    public static String lastNote(Context c) { return prefs(c).getString("last", ""); }
 
     /** Hears back from Android. If it wants a confirmation after all, the app shows the "tap to install" bar instead. */
     public static class Result extends BroadcastReceiver {
         @Override
         public void onReceive(Context c, Intent intent) {
             int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
-            if (status == PackageInstaller.STATUS_SUCCESS) { cleanup(c); return; }
+            String msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+            if (status == PackageInstaller.STATUS_SUCCESS) { note(c, "Updated by itself ✓"); cleanup(c); return; }
+            note(c, status == PackageInstaller.STATUS_PENDING_USER_ACTION ? "Android asked for confirmation (" + msg + ")" : "Install failed: " + status + " " + msg);
             int ready = prefs(c).getInt("ready", 0);
             prefs(c).edit().putInt("tapFor", ready).apply();
         }

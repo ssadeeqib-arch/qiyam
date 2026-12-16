@@ -284,7 +284,19 @@ function status(){
     st.t==='en'?`Translation${cfg.mode==='en'||cfg.mode==='en-tf'?` ${st.k+1} of ${cfg.reps}`:''} · ${rd}`:
     st.t==='bism'?`Bismillah · ${REC().n}`:
     `${REC().n}${cfg.reps>1?` · ${st.k+1} of ${cfg.reps}`:''} · ${rd}`;
-  if(st.t!=='tf'||st.rec!==1){$('#prog').style.width=((idx+1)/steps.length*100)+'%';$('#ptime').textContent=''}
+  if(st.t!=='tf'||st.rec!==1){fProg();$('#ptime').textContent=''}
+}
+// The bar follows the recitation smoothly: finished steps plus how far into the current verse the audio is.
+function fProg(){
+  const st=steps[idx];if(!st||!steps.length)return;
+  if(st.t==='tf'&&st.rec===1)return;            // narrated tafsir shows its own time (below)
+  let f=0;
+  if(playing&&!au.paused&&au.duration){
+    if(seg&&seg.start!=null&&seg.end>seg.start)f=(au.currentTime-seg.start)/(seg.end-seg.start);
+    else if(!seg)f=au.currentTime/au.duration;
+  }
+  f=Math.max(0,Math.min(1,f||0));
+  $('#prog').style.width=((idx+f)/steps.length*100).toFixed(2)+'%';
 }
 function planText(){
   const each=cfg.reps>1?`Each verse ${cfg.reps} times`:'Straight through';
@@ -326,7 +338,7 @@ function flowSeg(){
   if(!span||Math.abs(span[0]-seg.end)>0.6)return false;
   clearTimeout(timer);idx++;const tok=++ptok;
   mark(nx.i);status();setPlayIcon();media(nx);
-  seg={end:span[1],tok};return true;
+  seg={start:span[0],end:span[1],tok};fProg();return true;
 }
 async function playSeg(st,tok){
   const [s,a]=focus[st.i],R=REC();let tm=null;
@@ -339,7 +351,7 @@ async function playSeg(st,tok){
     au.src=AUDIO+'Alafasy_128kbps/'+(st.t==='bism'?'001001':p3(s)+p3(a))+'.mp3';au.playbackRate=cfg.speed;au.play().catch(()=>{});return}
   segTm={key:R.t+'/'+s,tm};
   const url=R.surah+p3(s)+'.mp3';au.playbackRate=cfg.speed;
-  const go=()=>{if(tok!==ptok)return;au.currentTime=span[0];seg={end:span[1],tok};au.play().catch(e=>{if(e&&e.name==='NotAllowedError'&&tok===ptok&&playing){playing=false;setPlayIcon();toast('Tap play to start the audio.')}})};
+  const go=()=>{if(tok!==ptok)return;au.currentTime=span[0];seg={start:span[0],end:span[1],tok};au.play().catch(e=>{if(e&&e.name==='NotAllowedError'&&tok===ptok&&playing){playing=false;setPlayIcon();toast('Tap play to start the audio.')}})};
   if(au.getAttribute('src')===url&&au.readyState>=1)go();
   else{au.src=url;au.addEventListener('loadedmetadata',go,{once:true})}
 }
@@ -383,7 +395,7 @@ au.addEventListener('error',()=>{
   if(st&&st.t==='en'){const [s,a]=focus[st.i];speak(meta[s].en[a-1],'en',()=>advance(tok),()=>tok===ptok&&playing);return}
   if(st&&st.t==='tf'){st.rec=0;status();speakTafsir(st,tok);return}
   auHeal.recover()});
-au.addEventListener('timeupdate',()=>{const st=steps[idx];if(!playing||!st||st.t!=='tf'||!au.duration)return;
+au.addEventListener('timeupdate',()=>{const st=steps[idx];if(playing&&st&&!(st.t==='tf'&&st.rec===1))fProg();if(!playing||!st||st.t!=='tf'||!au.duration)return;
   $('#prog').style.width=(au.currentTime/au.duration*100)+'%';$('#ptime').textContent=fmt(au.currentTime)+' / '+fmt(au.duration)});
 const fmt=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0');
 $('.prog').addEventListener('click',e=>{
@@ -665,7 +677,7 @@ function rPlay(){
 }
 function rPause(){rWant=false;ra.pause();setPlayIconR()}
 function rStep(d){if(cfg.rrep==='list'&&rq.length){rLoad(rNextInList(d),true);return}let n=rs+d;if(n<1)n=cfg.rrep==='all'?114:1;if(n>114)n=cfg.rrep==='all'?1:114;rLoad(n,!ra.paused||true)}
-function rVerseNow(){if(!rtm||!ra.duration)return null;const t=ra.currentTime;let v=0;rtm.v.forEach((x,i)=>{if(x[0]<=t)v=i+1});return v?{s:rs,v}:null}
+function rVerseNow(){if(!rtm||!rtm.v||!ra.duration)return null;const t=ra.currentTime;let v=0;rtm.v.forEach((x,i)=>{if(x[0]<=t)v=i+1});return v?{s:rs,v}:null}
 async function rSwitchReciter(before){
   const was=!ra.paused;ra.pause();
   let at=0;
@@ -813,7 +825,13 @@ const CACHES=()=>caches.keys().then(ks=>ks.filter(k=>k.startsWith('qiyam-')));
 async function savedSet(){ // every URL saved on this device, across Qiyam's caches
   if(NAT){try{return new Set((await NAT.list()).urls)}catch(e){return new Set()}}
   const set=new Set();if(!hasCache)return set;
-  for(const name of await CACHES()){const c=await caches.open(name);(await c.keys()).forEach(r=>set.add(r.url))}
+  let tooMany=false;
+  for(const name of await CACHES()){const c=await caches.open(name);
+    try{(await c.keys()).forEach(r=>set.add(r.url))}catch(e){tooMany=true}}   // the browser refuses to list very large caches
+  if(tooMany){ // check the files Qiyam knows about one by one instead
+    const urls=await ALL.urls();
+    for(let i=0;i<urls.length;i+=300)await Promise.all(urls.slice(i,i+300).map(u=>caches.match(u,{ignoreVary:true}).then(h=>{if(h)set.add(u)})));
+  }
   return set;
 }
 const abs=u=>new URL(u,SITE||location.href).href;
@@ -1488,8 +1506,9 @@ $('#flAdd').onclick=()=>openPicker();
 $('#flClear').onclick=()=>{if(!confirm('Clear your whole focus list?'))return;FL.items=[];flActivate('all');toast('Your focus list is clear. Tap Add verses to start a new one.')};
 
 /* ---------- app version: shown in Settings, and announced once after each update ---------- */
-const APP_VERSION={n:42,date:'16 December 2026'};
+const APP_VERSION={n:43,date:'16 December 2026'};
 const NEWS=[
+  [43,'16 Dec 2026','App build 8: lock-screen Play now resumes after a pause; the Focus progress bar follows the recitation smoothly; Settings shows whether app updates install by themselves.'],
   [42,'16 Dec 2026','App build 7: play, pause, next and previous on the lock screen and in the notification, kept for 15 minutes after a pause. New reciter: Sheikh Abdullah Al-Musa, everywhere in the app (Radio, Focus verse by verse, Mushaf listening, Downloads). When new recordings are added, Qiyam offers them with one tap: “Download now”.'],
   [41,'16 Dec 2026','App build 6: from now on the app updates itself. New versions download quietly and install while Qiyam is closed or in the background, so reopening it is all you need to do.'],
   [40,'16 Dec 2026','App build 5: a phone call (incoming or outgoing) or an alarm pauses the recitation straight away, and it carries on as soon as the call or alarm is over.'],
@@ -1564,6 +1583,7 @@ $('#offChkGo').onclick=async()=>{
     L.push(`Qiyam version ${APP_VERSION.n} · app ${i.appName} · screens version ${i.webVersion}`);
     L.push(`Folder: ${i.folder} · ${i.storage?'allowed':'NOT allowed'} · ${s.files.toLocaleString()} files, ${gb(s.bytes)} · ${gb(s.free)} free`);
     L.push(`Notifications ${i.notifications?'on':'off'} · background playback ${i.battery?'allowed':'limited by battery saver'}`);
+    L.push(`App updates: ${i.selfUpdate?'install by themselves':'need a tap'}${i.selfNote?' · last: '+i.selfNote:''}`);
     L.push('');L.push('By item:');
     for(const it of ITEMS){const urls=await it.urls(),n=urls.filter(u=>have.has(u)).length;L.push(`  ${n===urls.length?'✓':'✗'} ${it.title}: ${n} of ${urls.length}`)}
     L.push('');L.push('Sample files:');
@@ -1710,7 +1730,8 @@ if(NAT){
   NAT.addListener('dl',natProgress);
   NAT.addListener('web',()=>{const idle=!playing&&ra.paused&&!dl&&!(typeof tp!=='undefined'&&tp.on);if(idle&&Date.now()-wakeT<30000)NAT.applyWeb();else showUpdate()});
   NAT.downloadState().then(o=>{if(o&&o.running)natProgress(o)}).catch(()=>{});
-  NAT.info().then(i=>{$('#verDate').textContent=`· ${APP_VERSION.date} · app ${i.appName}`}).catch(()=>{});
+  NAT.info().then(i=>{$('#verDate').textContent=`· ${APP_VERSION.date} · app ${i.appName}`;
+    $('#verState').textContent=(i.selfUpdate?'App updates install by themselves when you leave Qiyam.':'App updates need a tap: allow “Install unknown apps” for Qiyam to make them automatic.')+(i.selfNote?` Last: ${i.selfNote}`:'')}).catch(()=>{});
   $('#natSetup').addEventListener('click',e=>{const b=e.target.closest('[data-nsgo]');if(!b)return;const k=b.dataset.nsgo;
     (k==='storage'?NAT.requestStorage():k==='notifications'?NAT.requestNotifications():NAT.requestBattery()).then(()=>setTimeout(()=>natSetup(false),800)).catch(()=>{})});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;wakeT=Date.now();natSetup(false);if(Date.now()-natChecked>30*60*1000)natCheckUpdates(false)});

@@ -58,6 +58,10 @@ public class PlayService extends Service {
 
     /** Called by the screens: on = something is playing, off = paused or stopped. */
     public static void set(Context c, boolean on, String t) {
+        // Already running (for example after a pause on the lock screen): switch it directly. Starting a service again
+        // from the background is something Android refuses, which would leave the controls showing the wrong state.
+        final PlayService s = self;
+        if (s != null) { s.main.post(() -> s.apply(on ? "play" : "paused")); return; }
         try {
             if (on) {
                 Intent i = new Intent(c, PlayService.class).setAction("play");
@@ -87,11 +91,11 @@ public class PlayService extends Service {
         try { art = BitmapFactory.decodeResource(getResources(), R.mipmap.ic_launcher); } catch (Exception ignored) {}
         session = new MediaSessionCompat(this, "Qiyam");
         session.setCallback(new MediaSessionCompat.Callback() {
-            @Override public void onPlay() { emitAction("play"); }
-            @Override public void onPause() { emitAction("pause"); }
-            @Override public void onStop() { emitAction("pause"); }
-            @Override public void onSkipToNext() { emitAction("nexttrack"); }
-            @Override public void onSkipToPrevious() { emitAction("previoustrack"); }
+            @Override public void onPlay() { wakeScreens(); emitAction("play"); }
+            @Override public void onPause() { wakeScreens(); emitAction("pause"); }
+            @Override public void onStop() { wakeScreens(); emitAction("pause"); }
+            @Override public void onSkipToNext() { wakeScreens(); emitAction("nexttrack"); }
+            @Override public void onSkipToPrevious() { wakeScreens(); emitAction("previoustrack"); }
         });
         session.setSessionActivity(DownloadService.openApp(this));
         session.setActive(true);
@@ -100,10 +104,16 @@ public class PlayService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         String act = intent == null || intent.getAction() == null ? "play" : intent.getAction();
+        apply(act);
+        if (!active) { stopSelf(); return START_NOT_STICKY; }
+        return START_NOT_STICKY;
+    }
+
+    void apply(String act) {
         switch (act) {
-            case "btn-prev": emitAction("previoustrack"); break;
-            case "btn-next": emitAction("nexttrack"); break;
-            case "btn-toggle": emitAction(playingNow ? "pause" : "play"); break;
+            case "btn-prev": wakeScreens(); emitAction("previoustrack"); break;
+            case "btn-next": wakeScreens(); emitAction("nexttrack"); break;
+            case "btn-toggle": wakeScreens(); emitAction(playingNow ? "pause" : "play"); break;
             case "paused":
                 playingNow = false;
                 abandonFocus();
@@ -116,7 +126,7 @@ public class PlayService extends Service {
                 requestFocus();
                 break;
         }
-        if (!showForeground()) { stopSelf(); return START_NOT_STICKY; }
+        if (!showForeground()) { active = false; return; }
         active = true;
         if (wl == null) {
             try {
@@ -126,8 +136,10 @@ public class PlayService extends Service {
             } catch (Exception ignored) {}
         }
         MainActivity.keepWebAlive();
-        return START_NOT_STICKY;
     }
+
+    /** Makes sure the screens are awake before a lock-screen button reaches them. */
+    private static void wakeScreens() { MainActivity.keepWebAlive(); }
 
     private PendingIntent button(String action, int code) {
         return PendingIntent.getService(this, code, new Intent(this, PlayService.class).setAction(action),

@@ -17,6 +17,10 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         current = new WeakReference<>(this);
         bridge.setWebViewClient(new QiyamWebViewClient(bridge));
+        // The screens run in their own process. By default Android may freeze it when Qiyam is not on screen, which
+        // stopped lock-screen Play from working after a pause. Keep it as important as the app itself: while the
+        // player is active the app runs in the foreground, so the screens can always answer the lock-screen buttons.
+        try { bridge.getWebView().setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false); } catch (Exception ignored) {}
         WebUpdater.checkAsync(getApplicationContext());
         SelfUpdater.checkAsync(getApplicationContext());
         lastCheck = System.currentTimeMillis();

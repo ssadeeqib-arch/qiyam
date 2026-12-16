@@ -95,6 +95,8 @@ public class QiyamPlugin extends Plugin {
         o.put("webVersion", WebUpdater.currentVersion(ctx()));
         o.put("webReady", WebUpdater.readyVersion);
         o.put("installAllowed", Build.VERSION.SDK_INT < 26 || ctx().getPackageManager().canRequestPackageInstalls());
+        o.put("selfUpdate", SelfUpdater.silentPossible(ctx()));
+        o.put("selfNote", SelfUpdater.lastNote(ctx()));
         call.resolve(o);
     }
 
@@ -253,6 +255,7 @@ public class QiyamPlugin extends Plugin {
             o.put("appCode", appCode());
             o.put("selfUpdate", SelfUpdater.silentPossible(ctx()));
             o.put("needsTap", SelfUpdater.needsTap(ctx()));
+            o.put("selfNote", SelfUpdater.lastNote(ctx()));
             SelfUpdater.checkAsync(ctx());
             try {
                 Map<String, String> h = new HashMap<>();
