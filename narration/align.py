@@ -130,6 +130,7 @@ def fetch_mp3(url, tmp):
         except Exception:
             if i == 4: raise
             time.sleep(5 * (i + 1))
+    print(f"BYTES {url} {os.path.getsize(mp3)}", flush=True)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", mp3, "-ac", "1", "-ar", "16000", wav], check=True)
     return wav
 
