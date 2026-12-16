@@ -1,8 +1,19 @@
 {
- "surah_files": 0,
+ "surah_files": 114,
  "surah_problems": [],
  "verse_files": 0,
  "verse_problems": [],
- "surahs_with_pauses_over_5s": 0,
- "pauses": []
+ "surahs_with_pauses_over_5s": 1,
+ "pauses": [
+  [
+   "abdullah-mousa",
+   2,
+   [
+    [
+     7478.1,
+     20.8
+    ]
+   ]
+  ]
+ ]
 }
