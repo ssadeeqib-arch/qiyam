@@ -37,6 +37,9 @@ button{cursor:pointer}
 .natsetup .nsrow div{flex:1;display:flex;flex-direction:column;gap:2px}.natsetup .nsrow span:not(.nsi){font-size:13px;opacity:.75}
 .natsetup .nsi{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#f3b400;color:#1d1a15}
 .natsetup .nsrow.done .nsi{background:#0e9a6c;color:#fff}
+.newbar{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 12px;text-align:left;font-weight:500;cursor:default}
+.newbar .nbtns{display:flex;gap:6px;flex:none}.newbar button{border:0;border-radius:10px;padding:8px 10px;font:inherit;font-weight:700;background:transparent;color:#0b2447}
+.newbar button[data-nb=go]{background:#0e9a6c;color:#fff}
 </style>
 </head>
 <body>
@@ -963,6 +966,6 @@ body{padding-bottom:calc(var(--pbh,64px) + 24px + env(safe-area-inset-bottom))}
 .brand .pg{color:rgba(255,255,255,.82)}
 .surahHead .ar{color:var(--deep)}
 </style>
-<script src="app.js?v=41"></script>
+<script src="app.js?v=42"></script>
 </body>
 </html>

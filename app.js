@@ -2,6 +2,16 @@
 // Inside the Qiyam Android app, the phone's own folder (Internal storage/Qiyam) replaces Chrome's storage.
 const NAT=(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())?Capacitor.Plugins.Qiyam:null;
 const SITE=NAT?'https://ssadeeqib-arch.github.io/qiyam/':''; // recordings and Mushaf pages come from the published site
+// Inside the app, the play/pause/next/previous controls and track names the screens give the browser's media session
+// go to the phone's own player instead, which shows them on the lock screen and in the notification shade.
+if(NAT){
+  const H={},ms={_meta:null,_state:'none',setActionHandler(k,f){H[k]=f},setPositionState(){},
+    get metadata(){return this._meta},set metadata(v){this._meta=v;try{NAT.media({title:v&&v.title||'Qiyam',artist:v&&v.artist||''}).catch(()=>{})}catch(e){}},
+    get playbackState(){return this._state},set playbackState(v){this._state=v}};
+  try{Object.defineProperty(navigator,'mediaSession',{value:ms,configurable:true})}catch(e){}
+  if(!window.MediaMetadata)window.MediaMetadata=function(o){Object.assign(this,o||{})};
+  NAT.addListener('mediaAction',o=>{const f=H[o&&o.action];if(f)try{f()}catch(e){}});
+}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p3=n=>String(n).padStart(3,'0');
@@ -15,11 +25,12 @@ const MP3Q='https://cdn.mp3quran.net/audio/';
 const RECITERS=[ // ayah: verse-by-verse files; surah: whole-surah files; t: verse-timing folder (data/timing/...)
   {id:'Alafasy_128kbps',n:'Mishary Rashid Alafasy',sh:'Alafasy',surah:MP3Q+'mishary-alafasy/r1/',t:'alafasy'},
   {id:'asim-luhaidan',n:'Asim Al-Luhaidan',sh:'Asim Al-Luhaidan',surah:MP3Q+'asim-luhaidan/r1/',t:'asim-luhaidan',timed:1},
-  {id:'Yasser_Ad-Dussary_128kbps',n:'Yasser Al-Dosari',sh:'Al-Dosari',surah:MP3Q+'yasser-dosari/r1/',t:'yasser-dosari'}];
+  {id:'Yasser_Ad-Dussary_128kbps',n:'Yasser Al-Dosari',sh:'Al-Dosari',surah:MP3Q+'yasser-dosari/r1/',t:'yasser-dosari'},
+  {id:'abdullah-mousa',n:'Abdullah Al-Musa',sh:'Al-Musa',surah:MP3Q+'abdullah-mousa/r1/',t:'abdullah-mousa',timed:1,size:'about 1.7 GB'}];
 const REC=()=>RECITERS.find(r=>r.id===cfg.reciter)||RECITERS[0];
 const tmCache={};
 function loadTiming(slug,s){const k=slug+'/'+s;
-  if(!tmCache[k])tmCache[k]=fetch(`data/timing/${slug}/${p3(s)}.json`).then(r=>{if(!r.ok)throw new Error('none');return r.json()}).catch(e=>{delete tmCache[k];throw e});
+  if(!tmCache[k])tmCache[k]=fetch(abs(`data/timing/${slug}/${p3(s)}.json`)).then(r=>{if(!r.ok)throw new Error('none');return r.json()}).catch(e=>{delete tmCache[k];throw e});
   return tmCache[k]}
 const NARR=SITE+'audio/'; // recorded English narration (translation + Ibn Kathir), same site
 const AUDIO='https://everyayah.com/data/';
@@ -676,7 +687,7 @@ const raHeal=healer(ra,{active:()=>rWant&&!!ra.getAttribute('src'),onGiveUp:()=>
 ra.addEventListener('error',()=>{if(ra.getAttribute('src'))raHeal.recover()});
 // Long silences inside some recordings (for example pauses between prayer units) are skipped.
 const pauseCache={};
-function loadPauses(slug){if(!pauseCache[slug])pauseCache[slug]=fetch(`data/pauses/${slug}.json`).then(r=>r.ok?r.json():{}).catch(()=>({}));return pauseCache[slug]}
+function loadPauses(slug){if(!pauseCache[slug])pauseCache[slug]=fetch(abs(`data/pauses/${slug}.json`)).then(r=>r.ok?r.json():{}).catch(()=>({}));return pauseCache[slug]}
 let rPz=[];
 async function rLoadPauses(){rPz=[];const all=await loadPauses(REC().t);rPz=all[rs]||[]}
 function skipSilence(el,list){
@@ -809,7 +820,7 @@ const abs=u=>new URL(u,SITE||location.href).href;
 const allRefs=()=>S.flatMap((x,i)=>Array.from({length:x.c},(_,j)=>[i+1,j+1]));
 const verseUrl=(folder,s,a)=>AUDIO+folder+'/'+p3(s)+p3(a)+'.mp3';
 const ITEMS=[ // whole-Quran download items: each knows exactly which files make it complete
-  ...RECITERS.map(R=>({id:'radio-'+R.t,title:`Quran Radio — ${R.n}`,note:R.timed?'All 114 surahs. Also covers Focus with Sheikh Asim.':'All 114 surahs, for the Radio tab.',size:R.timed?'about 1.5 GB':'about 1 GB',
+  ...RECITERS.map(R=>({id:'radio-'+R.t,title:`Quran Radio — ${R.n}`,note:R.timed?`All 114 surahs. Also covers Focus with ${R.sh}.`:'All 114 surahs, for the Radio tab.',size:R.size||(R.timed?'about 1.5 GB':'about 1 GB'),
     urls:()=>S.flatMap((_,i)=>[R.surah+p3(i+1)+'.mp3',abs(`data/timing/${R.t}/${p3(i+1)}.json`)])})),
   ...RECITERS.filter(R=>!R.timed).map(R=>({id:'focus-'+R.t,title:`Focus, verse by verse — ${R.n}`,note:'Every verse as its own file, for the Focus page.',size:'about 1 GB',
     urls:()=>allRefs().map(([s,a])=>verseUrl(R.id,s,a)).concat([verseUrl(R.id,1,1)])})),
@@ -864,7 +875,7 @@ async function dlDetails(box,id){
 }
 document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('[data-dlmore]')&&d.open)dlDetails(d.querySelector('.dlgrid'),d.dataset.dlmore)},true);
 const SEL={id:'sel',title:'Saved on this phone',note:'',size:'',urls:selUrls};
-const ALL={id:'all',title:'Everything for offline use',note:'All three reciters for Radio and Focus, the translation audio, the Ibn Kathir narration, the tafsir text and all 604 Mushaf pages.',size:'about 5.6 GB',
+const ALL={id:'all',title:'Everything for offline use',note:'All the reciters for Radio and Focus, the translation audio, the Ibn Kathir narration, the tafsir text and all 604 Mushaf pages.',size:'about 10 GB',
   urls:async()=>{const u=new Set();for(const it of ITEMS)(await it.urls()).forEach(x=>u.add(x));return [...u]}};
 const isText=u=>u.startsWith(TBASE);
 const isPage=u=>/\/mushaf\/\d{3}\.webp$/.test(u);
@@ -1477,8 +1488,9 @@ $('#flAdd').onclick=()=>openPicker();
 $('#flClear').onclick=()=>{if(!confirm('Clear your whole focus list?'))return;FL.items=[];flActivate('all');toast('Your focus list is clear. Tap Add verses to start a new one.')};
 
 /* ---------- app version: shown in Settings, and announced once after each update ---------- */
-const APP_VERSION={n:41,date:'16 December 2026'};
+const APP_VERSION={n:42,date:'16 December 2026'};
 const NEWS=[
+  [42,'16 Dec 2026','App build 7: play, pause, next and previous on the lock screen and in the notification, kept for 15 minutes after a pause. New reciter: Sheikh Abdullah Al-Musa, everywhere in the app (Radio, Focus verse by verse, Mushaf listening, Downloads). When new recordings are added, Qiyam offers them with one tap: “Download now”.'],
   [41,'16 Dec 2026','App build 6: from now on the app updates itself. New versions download quietly and install while Qiyam is closed or in the background, so reopening it is all you need to do.'],
   [40,'16 Dec 2026','App build 5: a phone call (incoming or outgoing) or an alarm pauses the recitation straight away, and it carries on as soon as the call or alarm is over.'],
   [39,'16 Dec 2026','Focus: your selected verses now flow one into the next without a pause. With Sheikh Asim the recitation plays on continuously. A short breath remains only between repeats of the same verse and when the selection starts again.'],
@@ -1618,6 +1630,25 @@ function showUpdate(){
   b.textContent='Qiyam has been updated — tap here to load the new version';
   b.onclick=()=>{if(dl&&!NAT){toast('Finish or stop the download first.');return}if(NAT)NAT.applyWeb();else location.reload()};document.body.appendChild(b);
 }
+/* ---------- new recordings or pages added to Qiyam: one tap to bring the phone up to date ---------- */
+async function newContentCheck(){
+  if(dl||view==='downloads')return;
+  let have,urls;try{have=await savedSet();urls=await ALL.urls()}catch(e){return}
+  const miss=urls.filter(u=>!have.has(u));
+  if(!miss.length||have.size<urls.length*0.6)return;              // all saved, or a first download not yet done (Downloads covers that)
+  const key=miss.length,seen=store.get('newSeen',{});
+  if(seen.n===key&&Date.now()-seen.t<3*86400000)return;            // "Later" was chosen for this same set recently
+  const names=[];for(const it of ITEMS){const u=await it.urls();if(u.some(x=>!have.has(x)))names.push(it.title.replace(/^Quran Radio — /,'').replace(/^Focus, verse by verse — /,''))}
+  if(document.getElementById('newBar'))return;
+  const b=document.createElement('div');b.id='newBar';b.className='updbar newbar';
+  b.innerHTML=`<span><b>New to download:</b> ${esc(names.slice(0,2).join(', '))}${names.length>2?' and more':''} · ${miss.length.toLocaleString()} file${miss.length>1?'s':''}</span><span class="nbtns"><button type="button" data-nb="later">Later</button><button type="button" data-nb="go">Download now</button></span>`;
+  b.onclick=e=>{const k=e.target.closest('[data-nb]');if(!k)return;b.remove();
+    if(k.dataset.nb==='later'){store.set('newSeen',{n:key,t:Date.now()});return}
+    setView('downloads');startDownload('all')};
+  document.body.appendChild(b);
+}
+setTimeout(newContentCheck,9000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(newContentCheck,4000)});
 /* ---------- the Qiyam Android app: its own folder, downloads that carry on with the screen off, and updates ---------- */
 let natChecked=0;
 function natPaint(){

@@ -43,6 +43,11 @@ public class QiyamPlugin extends Plugin {
         DownloadService.listener = o -> {
             try { notifyListeners("dl", JSObject.fromJSONObject(o), true); } catch (Exception ignored) {}
         };
+        PlayService.actionListener = a -> {
+            JSObject o = new JSObject();
+            o.put("action", a);
+            notifyListeners("mediaAction", o, false);
+        };
         PlayService.focusListener = st -> {
             JSObject o = new JSObject();
             o.put("state", st);
@@ -214,6 +219,13 @@ public class QiyamPlugin extends Plugin {
             }
             call.resolve(new JSObject().put("removed", n));
         });
+    }
+
+    /** What is playing, for the lock screen and the notification. */
+    @PluginMethod
+    public void media(PluginCall call) {
+        PlayService.meta(call.getString("title", null), call.getString("artist", null));
+        call.resolve();
     }
 
     @PluginMethod
