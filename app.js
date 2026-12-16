@@ -10,9 +10,14 @@ if(NAT){
     get playbackState(){return this._state},set playbackState(v){this._state=v}};
   try{Object.defineProperty(navigator,'mediaSession',{value:ms,configurable:true})}catch(e){}
   if(!window.MediaMetadata)window.MediaMetadata=function(o){Object.assign(this,o||{})};
-  NAT.addListener('mediaAction',o=>{const f=H[o&&o.action];if(f)try{f()}catch(e){}});
+  NAT.addListener('mediaAction',o=>{const a=o&&o.action,f=H[a];plog('button '+a+(f?'':' (no handler)')+' · page '+document.visibilityState);
+    if(f)try{f()}catch(e){plog('handler error '+(e&&e.message))}
+    if(a==='play')setTimeout(()=>{const els=[...document.querySelectorAll('audio')];const st=window.__qstate?window.__qstate():'';plog('1.5 s after Play: '+st);
+      if(window.__qretry)window.__qretry()},1500)});
 }
 const $=s=>document.querySelector(s);
+// A short log of lock-screen button presses and what followed, shown in Downloads → Offline check.
+function plog(m){try{const l=JSON.parse(localStorage.getItem('qiyam.plog')||'[]');l.push(new Date().toTimeString().slice(0,8)+' '+m);localStorage.setItem('qiyam.plog',JSON.stringify(l.slice(-40)))}catch(e){}}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p3=n=>String(n).padStart(3,'0');
 const arDigits=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
@@ -1402,11 +1407,23 @@ const keeper=(()=>{
 let natAlive=false;
 function keepAwakeAudio(){
   let want=false;try{want=playing||rWant||(tp.on&&!tpIsPaused())}catch(e){want=playing||rWant}
-  if(NAT&&want!==natAlive){natAlive=want;NAT.keepAlive({on:want}).catch(()=>{})}
-  if(want&&keeper.paused)keeper.play().catch(()=>{});else if(!want&&!keeper.paused)keeper.pause();
+  if(NAT&&want!==natAlive){if(natAlive&&!want)natHold=Date.now()+15*60*1000;natAlive=want;NAT.keepAlive({on:want}).catch(()=>{})}
+  // In the app, the silent companion track keeps going for the 15 minutes the lock-screen controls stay after a pause,
+  // so Android keeps Qiyam fully awake and lock-screen Play can start the recitation again.
+  const hold=want||(NAT&&Date.now()<natHold);
+  if(hold&&keeper.paused)keeper.play().catch(()=>{});else if(!hold&&!keeper.paused)keeper.pause();
 }
+let natHold=0;
 setInterval(keepAwakeAudio,4000);
 window.QiyamT={keeper,ra,mShow,get rs(){return rs}}; // used by the app's automated checks
+window.__qstate=()=>`focus ${playing?'on':'off'}/${au.paused?'paused':'playing'} · radio ${rWant?'on':'off'}/${ra.paused?'paused':'playing'} · keeper ${keeper.paused?'paused':'playing'}`;
+// If Play was pressed but the sound did not start, start it again directly (and note what the phone said).
+window.__qretry=()=>{
+  const go=(el,name)=>el.play().then(()=>plog(name+' started on retry')).catch(e=>plog(name+' would not start: '+(e&&e.name)+' '+(e&&e.message||'')));
+  if(playing&&au.paused&&au.getAttribute('src'))go(au,'focus');
+  if(rWant&&ra.paused&&ra.getAttribute('src'))go(ra,'radio');
+  try{if(tp.on&&!tpIsPaused()&&tp.au.paused&&tp.au.getAttribute('src'))go(tp.au,'listening')}catch(e){}
+};
 
 /* ---------- carry on after a phone call ----------
    When a call (or another app) takes over the sound, Android pauses Qiyam. If you had not paused it yourself,
@@ -1506,8 +1523,9 @@ $('#flAdd').onclick=()=>openPicker();
 $('#flClear').onclick=()=>{if(!confirm('Clear your whole focus list?'))return;FL.items=[];flActivate('all');toast('Your focus list is clear. Tap Add verses to start a new one.')};
 
 /* ---------- app version: shown in Settings, and announced once after each update ---------- */
-const APP_VERSION={n:43,date:'16 December 2026'};
+const APP_VERSION={n:44,date:'16 December 2026'};
 const NEWS=[
+  [44,'16 Dec 2026','Lock screen: after a pause Qiyam stays fully awake for the 15 minutes the controls are shown, so Play resumes; the Offline check lists recent lock-screen button presses.'],
   [43,'16 Dec 2026','App build 8: lock-screen Play now resumes after a pause; the Focus progress bar follows the recitation smoothly; Settings shows whether app updates install by themselves.'],
   [42,'16 Dec 2026','App build 7: play, pause, next and previous on the lock screen and in the notification, kept for 15 minutes after a pause. New reciter: Sheikh Abdullah Al-Musa, everywhere in the app (Radio, Focus verse by verse, Mushaf listening, Downloads). When new recordings are added, Qiyam offers them with one tap: “Download now”.'],
   [41,'16 Dec 2026','App build 6: from now on the app updates itself. New versions download quietly and install while Qiyam is closed or in the background, so reopening it is all you need to do.'],
@@ -1584,6 +1602,7 @@ $('#offChkGo').onclick=async()=>{
     L.push(`Folder: ${i.folder} · ${i.storage?'allowed':'NOT allowed'} · ${s.files.toLocaleString()} files, ${gb(s.bytes)} · ${gb(s.free)} free`);
     L.push(`Notifications ${i.notifications?'on':'off'} · background playback ${i.battery?'allowed':'limited by battery saver'}`);
     L.push(`App updates: ${i.selfUpdate?'install by themselves':'need a tap'}${i.selfNote?' · last: '+i.selfNote:''}`);
+    try{const pl=JSON.parse(localStorage.getItem('qiyam.plog')||'[]');if(pl.length){L.push('');L.push('Lock-screen buttons (latest last):');pl.slice(-12).forEach(x=>L.push('  '+x))}}catch(e){}
     L.push('');L.push('By item:');
     for(const it of ITEMS){const urls=await it.urls(),n=urls.filter(u=>have.has(u)).length;L.push(`  ${n===urls.length?'✓':'✗'} ${it.title}: ${n} of ${urls.length}`)}
     L.push('');L.push('Sample files:');
