@@ -304,7 +304,19 @@ function runStep(){
   const nx=steps.slice(idx+1).find(x=>x.t!=='tf');if(nx){const u=urlFor(nx);if(pre.src!==u&&u!==au.src)pre.src=u}
 }
 // Whole-surah reciters (Sheikh Asim): play one verse out of the surah file using its verse timings.
-let seg=null,warnedTiming=false;
+let seg=null,warnedTiming=false,segTm=null;
+// If the next verse starts where this one ends in the same recording, keep playing and just move the highlight on.
+function flowSeg(){
+  if(!flows(idx)||!segTm||!segTm.tm)return false;
+  const st=steps[idx],nx=steps[idx+1],R=REC();
+  const [s]=focus[st.i],[s2,a2]=focus[nx.i];
+  if(s2!==s||segTm.key!==R.t+'/'+s)return false;
+  const span=nx.t==='bism'?segTm.tm.b:segTm.tm.v[a2-1];
+  if(!span||Math.abs(span[0]-seg.end)>0.6)return false;
+  clearTimeout(timer);idx++;const tok=++ptok;
+  mark(nx.i);status();setPlayIcon();media(nx);
+  seg={end:span[1],tok};return true;
+}
 async function playSeg(st,tok){
   const [s,a]=focus[st.i],R=REC();let tm=null;
   try{tm=await loadTiming(R.t,s)}catch(e){}
@@ -314,6 +326,7 @@ async function playSeg(st,tok){
     if(st.t==='bism'&&tm){advance(tok);return}
     if(!warnedTiming){warnedTiming=true;toast(`Verse timings for ${R.sh} in this surah are not ready yet — playing Alafasy for these verses.`)}
     au.src=AUDIO+'Alafasy_128kbps/'+(st.t==='bism'?'001001':p3(s)+p3(a))+'.mp3';au.playbackRate=cfg.speed;au.play().catch(()=>{});return}
+  segTm={key:R.t+'/'+s,tm};
   const url=R.surah+p3(s)+'.mp3';au.playbackRate=cfg.speed;
   const go=()=>{if(tok!==ptok)return;au.currentTime=span[0];seg={end:span[1],tok};au.play().catch(e=>{if(e&&e.name==='NotAllowedError'&&tok===ptok&&playing){playing=false;setPlayIcon();toast('Tap play to start the audio.')}})};
   if(au.getAttribute('src')===url&&au.readyState>=1)go();
@@ -322,7 +335,7 @@ async function playSeg(st,tok){
 let fPz=null,fPzKey='';
 setInterval(()=>{
   if(seg&&playing&&!au.paused){
-    if(au.currentTime>=seg.end){const t=seg.tok;seg=null;au.pause();advance(t);return}
+    if(au.currentTime>=seg.end){if(seg.tok===ptok&&flowSeg())return;const t=seg.tok;seg=null;au.pause();advance(t);return}
     const st=steps[idx];if(st&&REC().timed){const s=focus[st.i][0],k=REC().t+s;if(k!==fPzKey){fPzKey=k;fPz=null;loadPauses(REC().t).then(all=>{if(fPzKey===k)fPz=all[s]||[]})}if(fPz)skipSilence(au,fPz)}
   }
 },50);
@@ -365,8 +378,17 @@ const fmt=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0');
 $('.prog').addEventListener('click',e=>{
   const st=steps[idx];if(!st||st.t!=='tf'||st.rec!==1||!au.duration)return;
   const r=e.currentTarget.getBoundingClientRect();au.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*au.duration});
+// Moving from one verse of the selection to the next flows on with no pause, like continuous recitation.
+// A short breath stays only between repeats of the same verse, when the selection starts again, and around translation/tafsir.
+function flows(i){
+  const a=steps[i],b=steps[i+1];
+  if(!a||!b||a.ch||b.ch)return false;
+  const rec=x=>x.t==='ar'||x.t==='bism';
+  return rec(a)&&rec(b)&&(a.t==='bism'||a.i!==b.i);
+}
 function advance(tok){
   if(tok!==ptok||!playing)return;
+  const flow=flows(idx);
   idx++;
   if(idx>=steps.length){
     round++;
@@ -374,6 +396,7 @@ function advance(tok){
     else if(cfg.end==='onward'){goOnward(tok);return}
     else{stop(true);return}
   }
+  if(flow){runStep();return}
   timer=setTimeout(()=>{if(tok===ptok&&playing)runStep()},cfg.gap*1000);
 }
 function doTafsir(st,tok){
@@ -1436,8 +1459,9 @@ $('#flAdd').onclick=()=>openPicker();
 $('#flClear').onclick=()=>{if(!confirm('Clear your whole focus list?'))return;FL.items=[];flActivate('all');toast('Your focus list is clear. Tap Add verses to start a new one.')};
 
 /* ---------- app version: shown in Settings, and announced once after each update ---------- */
-const APP_VERSION={n:38,date:'14 December 2026'};
+const APP_VERSION={n:39,date:'16 December 2026'};
 const NEWS=[
+  [39,'16 Dec 2026','Focus: your selected verses now flow one into the next without a pause. With Sheikh Asim the recitation plays on continuously. A short breath remains only between repeats of the same verse and when the selection starts again.'],
   [38,'14 Dec 2026','App build 4: long recordings no longer stop part-way, and jumping within a recording (seeking, changing reciter mid-surah) works. Offline check now tests a long recording.'],
   [37,'13 Dec 2026','Ready for the Qiyam Android app: downloads kept in your own folder (Internal storage/Qiyam), reciting and downloading with the screen locked, and updates that arrive by themselves.'],
   [36,'13 Dec 2026','A warning appears straight away if Chrome ever turns off the protection for your downloads.'],
