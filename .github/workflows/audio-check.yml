@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: ["gaps 0 6", "gaps 1 6", "gaps 2 6", "gaps 3 6", "gaps 4 6", "gaps 5 6"]
+        job: ["surah 0 6", "surah 1 6", "surah 2 6", "surah 3 6", "surah 4 6", "surah 5 6"]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,8 +35,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - run: for i in 1 2 3 4; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null && break; sleep 20; done; ffmpeg -version | head -1
       - name: Check
+        env:
+          SLUGS: abdullah-mousa
         run: python narration/check_audio.py ${{ matrix.job }} out
       - uses: actions/upload-artifact@v4
         with:

@@ -51,7 +51,8 @@ def timing_end(slug, s):
     t = json.load(open(p)); return t["v"][-1][1] if t.get("v") else None
 
 def surah(k, n, out):
-    items = [(slug, s) for slug in SURAH for s in range(1, 115)]
+    only = [x for x in os.environ.get("SLUGS", "").split(",") if x]
+    items = [(slug, s) for slug in SURAH if not only or slug in only for s in range(1, 115)]
     items = sorted(items, key=lambda x: -COUNTS[x[1] - 1])[k::n]
     res = []
     for slug, s in items:
