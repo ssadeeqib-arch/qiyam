@@ -18,12 +18,20 @@ public class MainActivity extends BridgeActivity {
         current = new WeakReference<>(this);
         bridge.setWebViewClient(new QiyamWebViewClient(bridge));
         WebUpdater.checkAsync(getApplicationContext());
+        SelfUpdater.checkAsync(getApplicationContext());
+        lastCheck = System.currentTimeMillis();
     }
+
+    private static long lastCheck;
 
     @Override
     public void onResume() {
         super.onResume();
         current = new WeakReference<>(this);
+        if (System.currentTimeMillis() - lastCheck > 30 * 60 * 1000L) {
+            lastCheck = System.currentTimeMillis();
+            SelfUpdater.checkAsync(getApplicationContext());
+        }
     }
 
     @Override
@@ -36,6 +44,11 @@ public class MainActivity extends BridgeActivity {
     public void onStop() {
         super.onStop();
         if (PlayService.active) keepWebAlive();
+        // Leaving Qiyam with nothing playing or downloading: a waiting app update installs itself now.
+        if (!isChangingConfigurations()) {
+            final android.content.Context c = getApplicationContext();
+            new Thread(() -> SelfUpdater.installIfReady(c), "qiyam-self-install").start();
+        }
     }
 
     /**

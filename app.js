@@ -1477,8 +1477,9 @@ $('#flAdd').onclick=()=>openPicker();
 $('#flClear').onclick=()=>{if(!confirm('Clear your whole focus list?'))return;FL.items=[];flActivate('all');toast('Your focus list is clear. Tap Add verses to start a new one.')};
 
 /* ---------- app version: shown in Settings, and announced once after each update ---------- */
-const APP_VERSION={n:40,date:'16 December 2026'};
+const APP_VERSION={n:41,date:'16 December 2026'};
 const NEWS=[
+  [41,'16 Dec 2026','App build 6: from now on the app updates itself. New versions download quietly and install while Qiyam is closed or in the background, so reopening it is all you need to do.'],
   [40,'16 Dec 2026','App build 5: a phone call (incoming or outgoing) or an alarm pauses the recitation straight away, and it carries on as soon as the call or alarm is over.'],
   [39,'16 Dec 2026','Focus: your selected verses now flow one into the next without a pause. With Sheikh Asim the recitation plays on continuously. A short breath remains only between repeats of the same verse and when the selection starts again.'],
   [38,'14 Dec 2026','App build 4: long recordings no longer stop part-way, and jumping within a recording (seeking, changing reciter mid-surah) works. Offline check now tests a long recording.'],
@@ -1668,10 +1669,10 @@ async function natCheckUpdates(manual){
   natChecked=Date.now();const st=$('#verState');
   if(manual)st.textContent='Checking…';
   let r;try{r=await NAT.checkUpdates()}catch(e){if(manual)st.textContent='Could not check. Try again shortly.';return}
-  const webNew=r.webReady>APP_VERSION.n,appNew=r.appLatest>r.appCode&&r.appUrl;
-  if(appNew)natAppBar(r);
+  const webNew=r.webReady>APP_VERSION.n,appNew=r.appLatest>r.appCode&&r.appUrl,quiet=r.selfUpdate&&!r.needsTap;
+  if(appNew&&!quiet)natAppBar(r);   // from build 6 the app installs its own updates when you leave it; the bar is only a fallback
   if(webNew){if(manual){st.textContent=`Version ${r.webReady} is ready. Loading it now…`;setTimeout(()=>NAT.applyWeb(),1200)}else showUpdate()}
-  else if(manual)st.textContent=!navigator.onLine?'You are offline. Connect to the internet to check.':appNew?'A new version of the app itself is ready. Tap the bar at the bottom to install it.':`You have the newest version (${APP_VERSION.n}).`;
+  else if(manual)st.textContent=!navigator.onLine?'You are offline. Connect to the internet to check.':appNew?(quiet?'A new version of the app is downloading. It installs itself the next time you leave Qiyam while nothing is playing; just reopen it.':'A new version of the app itself is ready. Tap the bar at the bottom to install it.'):`You have the newest version (${APP_VERSION.n}).`;
 }
 if(NAT){
   document.documentElement.classList.add('native');

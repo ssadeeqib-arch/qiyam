@@ -239,6 +239,9 @@ public class QiyamPlugin extends Plugin {
             o.put("webVersion", WebUpdater.currentVersion(ctx()));
             o.put("webReady", WebUpdater.readyVersion);
             o.put("appCode", appCode());
+            o.put("selfUpdate", SelfUpdater.silentPossible(ctx()));
+            o.put("needsTap", SelfUpdater.needsTap(ctx()));
+            SelfUpdater.checkAsync(ctx());
             try {
                 Map<String, String> h = new HashMap<>();
                 h.put("Accept", "application/vnd.github+json");
