@@ -642,7 +642,7 @@ function setReciter(id){
   status();
 }
 
-/* ---------- Quran Radio: whole surahs, one after another ---------- */
+/* ---------- Tilawah (formerly Quran Radio): whole surahs, one after another ---------- */
 const ra=new Audio();ra.preload='auto';
 let rs=store.get('rs',1),rtm=null,rFollow=0,rMeta=null;
 let rq=store.get('rq',[]).filter(n=>Number.isInteger(n)&&n>=1&&n<=114);
@@ -660,7 +660,7 @@ function rShow(){
 }
 function rStatus(){
   const mode={on:'plays on',surah:'repeats this surah',all:'repeats the whole Quran',stop:'stops after this surah',list:'repeats my list'}[cfg.rrep];
-  $('#rmNow').textContent=`${S[rs-1].n} · Quran Radio`;$('#rmDet').textContent=`${REC().sh} · ${mode}`;
+  $('#rmNow').textContent=`${S[rs-1].n} · Tilawah`;$('#rmDet').textContent=`${REC().sh} · ${mode}`;
   $('#discNo').textContent=rs;
 }
 async function rLoadTiming(){
@@ -672,7 +672,7 @@ function rLoad(s,auto,at){
   rs=s;store.set('rs',s);rFollow=0;$('#rSeek').value=0;$('#rCur').textContent='0:00';$('#rDur').textContent='0:00';ra.src=rUrl(s);ra.playbackRate=cfg.speed;rShow();rLoadTiming();rLoadPauses();
   if(at)ra.addEventListener('loadedmetadata',()=>{ra.currentTime=at},{once:true});
   if(auto)ra.play().catch(e=>{if(e&&e.name==='NotAllowedError')toast('Tap play to start.')});
-  try{navigator.mediaSession.metadata=new MediaMetadata({title:`${S[s-1].n}`,artist:REC().n,album:'Qiyam — Quran Radio'})}catch(e){}
+  try{navigator.mediaSession.metadata=new MediaMetadata({title:`${S[s-1].n}`,artist:REC().n,album:'Qiyam — Tilawah'})}catch(e){}
 }
 function rPlay(){
   try{tpStop()}catch(e){}
@@ -764,7 +764,7 @@ $('#rFind').addEventListener('input',e=>renderRList(e.target.value));
 document.querySelectorAll('[data-rrep]').forEach(b=>b.onclick=()=>{if(b.dataset.rrep==='list'&&!rq.length){toast('Add surahs to My list first: tap + beside any surah.');return}cfg.rrep=b.dataset.rrep;save();rShow()});
 $('#rSkip').setAttribute('aria-pressed',cfg.skipSil!==false);
 $('#rSkip').onclick=()=>{cfg.skipSil=cfg.skipSil===false;save();$('#rSkip').setAttribute('aria-pressed',cfg.skipSil);toast(cfg.skipSil?'Long silences will be skipped.':'Recordings will play exactly as they are.')};
-const VIEWS={home:['#viewHome','Focus'],mushaf:['#viewMushaf','Mushaf'],saved:['#viewSaved','Saved'],radio:['#viewRadio','Quran Radio'],downloads:['#viewDownloads','Downloads'],settings:['#viewSettings','Settings']};
+const VIEWS={home:['#viewHome','Focus'],mushaf:['#viewMushaf','Mushaf'],saved:['#viewSaved','Saved'],radio:['#viewRadio','Tilawah'],downloads:['#viewDownloads','Downloads'],settings:['#viewSettings','Settings']};
 function setView(v){
   if(!VIEWS[v])v='home';
   view=v;
@@ -843,7 +843,7 @@ const abs=u=>new URL(u,SITE||location.href).href;
 const allRefs=()=>S.flatMap((x,i)=>Array.from({length:x.c},(_,j)=>[i+1,j+1]));
 const verseUrl=(folder,s,a)=>AUDIO+folder+'/'+p3(s)+p3(a)+'.mp3';
 const ITEMS=[ // whole-Quran download items: each knows exactly which files make it complete
-  ...RECITERS.map(R=>({id:'radio-'+R.t,title:`Quran Radio — ${R.n}`,note:R.timed?`All 114 surahs. Also covers Focus with ${R.sh}.`:'All 114 surahs, for the Radio tab.',size:R.size||(R.timed?'about 1.5 GB':'about 1 GB'),
+  ...RECITERS.map(R=>({id:'radio-'+R.t,title:`Tilawah — ${R.n}`,note:R.timed?`All 114 surahs. Also covers Focus with ${R.sh}.`:'All 114 surahs, for the Tilawah tab.',size:R.size||(R.timed?'about 1.5 GB':'about 1 GB'),
     urls:()=>S.flatMap((_,i)=>[R.surah+p3(i+1)+'.mp3',abs(`data/timing/${R.t}/${p3(i+1)}.json`)])})),
   ...RECITERS.filter(R=>!R.timed).map(R=>({id:'focus-'+R.t,title:`Focus, verse by verse — ${R.n}`,note:'Every verse as its own file, for the Focus page.',size:'about 1 GB',
     urls:()=>allRefs().map(([s,a])=>verseUrl(R.id,s,a)).concat([verseUrl(R.id,1,1)])})),
@@ -898,7 +898,7 @@ async function dlDetails(box,id){
 }
 document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('[data-dlmore]')&&d.open)dlDetails(d.querySelector('.dlgrid'),d.dataset.dlmore)},true);
 const SEL={id:'sel',title:'Saved on this phone',note:'',size:'',urls:selUrls};
-const ALL={id:'all',title:'Everything for offline use',note:'All the reciters for Radio and Focus, the translation audio, the Ibn Kathir narration, the tafsir text and all 604 Mushaf pages.',size:'about 10 GB',
+const ALL={id:'all',title:'Everything for offline use',note:'All the reciters for Tilawah and Focus, the translation audio, the Ibn Kathir narration, the tafsir text and all 604 Mushaf pages.',size:'about 10 GB',
   urls:async()=>{const u=new Set();for(const it of ITEMS)(await it.urls()).forEach(x=>u.add(x));return [...u]}};
 const isText=u=>u.startsWith(TBASE);
 const isPage=u=>/\/mushaf\/\d{3}\.webp$/.test(u);
@@ -1401,7 +1401,8 @@ const keeper=(()=>{
   const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
   w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
   v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
-  for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.round((Math.random()*2-1)*14),true);
+  // In the app this is pure silence (the phone's own player keeps Qiyam awake); in the browser a far-below-hearing hiss is needed.
+  if(!NAT)for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.round((Math.random()*2-1)*14),true);
   const el=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'})));el.loop=true;el.preload='auto';return el;
 })();
 let natAlive=false;
@@ -1410,7 +1411,8 @@ function keepAwakeAudio(){
   if(NAT&&want!==natAlive){if(natAlive&&!want)natHold=Date.now()+15*60*1000;natAlive=want;NAT.keepAlive({on:want}).catch(()=>{})}
   // In the app, the silent companion track keeps going for the 15 minutes the lock-screen controls stay after a pause,
   // so Android keeps Qiyam fully awake and lock-screen Play can start the recitation again.
-  const hold=want||(NAT&&Date.now()<natHold);
+  let held=false;try{held=!!focusLost}catch(e){}
+  const hold=!held&&(want||(NAT&&Date.now()<natHold));   // nothing at all plays while a call or an alarm has the sound
   if(hold&&keeper.paused)keeper.play().catch(()=>{});else if(!hold&&!keeper.paused)keeper.pause();
 }
 let natHold=0;
@@ -1450,22 +1452,23 @@ setInterval(tryResume,2500);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(tryResume,300)});
 addEventListener('focus',()=>setTimeout(tryResume,300));
 watchInterruptions(au,()=>playing,'Recitation');
-watchInterruptions(ra,()=>rWant,'Quran Radio');
+watchInterruptions(ra,()=>rWant,'Tilawah');
 watchInterruptions(tp.au,()=>tp.on&&!tp.userPaused,'Listening');
 // Inside the Android app: a phone call (incoming or outgoing) or an alarm pauses the recitation at once,
 // and it carries on from the same moment as soon as the call or the alarm is over.
 let focusLost=0,ducked=0,synthHeld=0;
 function sysPause(){
+  if(!keeper.paused)keeper.pause();
   for(const r of resume.list){const el=r.el;if(!el.paused&&r.wants()){el._cut=Date.now();HTMLMediaElement.prototype.pause.call(el)}}
   try{if(synth&&synth.speaking&&!synth.paused){synth.pause();synthHeld=1}}catch(e){}
 }
 function sysResume(){
   focusLost=0;
   for(const r of resume.list){const el=r.el;if(ducked)el.volume=1;if(!el._cut)continue;if(!r.wants()){el._cut=0;continue}
-    if(el.paused&&el.getAttribute('src'))el.play().then(()=>{if(r.label)toast(`${r.label} continues.`)}).catch(()=>{})}
+    if(el.paused&&el.getAttribute('src'))el.play().then(()=>{plog((r.label||'audio')+' resumed');if(r.label)toast(`${r.label} continues.`)}).catch(e=>plog((r.label||'audio')+' could not resume: '+(e&&e.name)))}
   ducked=0;try{if(synthHeld){synth.resume();synthHeld=0}}catch(e){}
 }
-if(NAT)NAT.addListener('focus',o=>{const s=o&&o.state;
+if(NAT)NAT.addListener('focus',o=>{const s=o&&o.state;plog('sound '+s+(o&&o.why?' ('+o.why+')':''));
   if(s==='lost'||s==='stolen'){focusLost=Date.now();sysPause()}
   else if(s==='duck'){ducked=1;for(const r of resume.list)if(!r.el.paused)r.el.volume=0.3}
   else if(s==='gain')sysResume()});
@@ -1523,8 +1526,9 @@ $('#flAdd').onclick=()=>openPicker();
 $('#flClear').onclick=()=>{if(!confirm('Clear your whole focus list?'))return;FL.items=[];flActivate('all');toast('Your focus list is clear. Tap Add verses to start a new one.')};
 
 /* ---------- app version: shown in Settings, and announced once after each update ---------- */
-const APP_VERSION={n:45,date:'16 December 2026'};
+const APP_VERSION={n:46,date:'16 December 2026'};
 const NEWS=[
+  [46,'16 Dec 2026','“Quran Radio” is now “Tilawah”. App build 10: calls and alarms are detected directly, so the recitation pauses the moment the phone rings or an alarm sounds and carries on two seconds after it is over; the background keep-alive track is now pure silence (no more faint hiss) and stops during calls.'],
   [45,'16 Dec 2026','App build 9: closing Qiyam (swiping it away or backing out) stops the recitation and removes its lock-screen controls. Downloads still carry on.'],
   [44,'16 Dec 2026','Lock screen: after a pause Qiyam stays fully awake for the 15 minutes the controls are shown, so Play resumes; the Offline check lists recent lock-screen button presses.'],
   [43,'16 Dec 2026','App build 8: lock-screen Play now resumes after a pause; the Focus progress bar follows the recitation smoothly; Settings shows whether app updates install by themselves.'],
@@ -1678,7 +1682,7 @@ async function newContentCheck(){
   if(!miss.length||have.size<urls.length*0.6)return;              // all saved, or a first download not yet done (Downloads covers that)
   const key=miss.length,seen=store.get('newSeen',{});
   if(seen.n===key&&Date.now()-seen.t<3*86400000)return;            // "Later" was chosen for this same set recently
-  const names=[];for(const it of ITEMS){const u=await it.urls();if(u.some(x=>!have.has(x)))names.push(it.title.replace(/^Quran Radio — /,'').replace(/^Focus, verse by verse — /,''))}
+  const names=[];for(const it of ITEMS){const u=await it.urls();if(u.some(x=>!have.has(x)))names.push(it.title.replace(/^Tilawah — /,'').replace(/^Focus, verse by verse — /,''))}
   if(document.getElementById('newBar'))return;
   const b=document.createElement('div');b.id='newBar';b.className='updbar newbar';
   b.innerHTML=`<span><b>New to download:</b> ${esc(names.slice(0,2).join(', '))}${names.length>2?' and more':''} · ${miss.length.toLocaleString()} file${miss.length>1?'s':''}</span><span class="nbtns"><button type="button" data-nb="later">Later</button><button type="button" data-nb="go">Download now</button></span>`;

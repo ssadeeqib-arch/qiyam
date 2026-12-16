@@ -13,6 +13,7 @@ import android.graphics.BitmapFactory;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
+import android.media.AudioPlaybackConfiguration;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -33,7 +34,7 @@ import androidx.core.app.NotificationCompat;
  */
 public class PlayService extends Service {
     /** Told when a call or an alarm takes the sound ("lost"), lowers it briefly ("duck"), or gives it back ("gain"). */
-    public interface FocusListener { void onFocus(String state); }
+    public interface FocusListener { void onFocus(String state, String why); }
     /** Told when a lock-screen or notification button is pressed: play, pause, nexttrack, previoustrack. */
     public interface ActionListener { void onAction(String action); }
 
@@ -55,6 +56,13 @@ public class PlayService extends Service {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable stopLater = this::stopSelf;
     private Bitmap art;
+    // Interruptions (calls, alarms): paused by them, and whether to carry on once they are over
+    private boolean interrupted, resumable;
+    private int calm;
+    private long lostAt;
+    private final Runnable watch = new Runnable() {
+        @Override public void run() { tick(); if (active) main.postDelayed(this, 1000); }
+    };
 
     /** Called by the screens: on = something is playing, off = paused or stopped. */
     public static void set(Context c, boolean on, String t) {
@@ -99,6 +107,50 @@ public class PlayService extends Service {
         });
         session.setSessionActivity(DownloadService.openApp(this));
         session.setActive(true);
+        am = (AudioManager) getSystemService(AUDIO_SERVICE);
+        main.postDelayed(watch, 1000);
+    }
+
+    /** Is the phone ringing, in a call, or sounding an alarm right now? (No permission needed.) */
+    private String busyWith() {
+        try {
+            int m = am.getMode();
+            if (m == AudioManager.MODE_RINGTONE) return "phone ringing";
+            if (m == AudioManager.MODE_IN_CALL) return "phone call";
+            if (m == AudioManager.MODE_IN_COMMUNICATION) return "call";
+            if (Build.VERSION.SDK_INT >= 33 && m == AudioManager.MODE_CALL_SCREENING) return "call screening";
+            for (AudioPlaybackConfiguration c : am.getActivePlaybackConfigurations()) {
+                int u = c.getAudioAttributes().getUsage();
+                if (u == AudioAttributes.USAGE_ALARM) return "alarm";
+                if (u == AudioAttributes.USAGE_NOTIFICATION_RINGTONE) return "phone ringing";
+                if (u == AudioAttributes.USAGE_VOICE_COMMUNICATION || u == AudioAttributes.USAGE_VOICE_COMMUNICATION_SIGNALLING) return "call";
+            }
+        } catch (Exception ignored) {}
+        return null;
+    }
+
+    /**
+     * Checked every second. Pauses the recitation as soon as a call or an alarm starts, even when Android does not
+     * say so, and carries on two seconds after it is over (also when Android never hands the sound back).
+     */
+    private void tick() {
+        if (am == null) return;
+        String busy = busyWith();
+        if (!interrupted) {
+            if (playingNow && busy != null) {
+                interrupted = true; resumable = true; lostAt = System.currentTimeMillis(); calm = 0;
+                emitFocus("lost", busy);
+            }
+            return;
+        }
+        if (busy != null) { calm = 0; return; }
+        if (++calm < 2) return;
+        interrupted = false;
+        if (resumable && System.currentTimeMillis() - lostAt < 3 * 60 * 60 * 1000L) {
+            hasFocus = false;
+            requestFocus();
+            emitFocus("gain", "over");
+        }
     }
 
     @Override
@@ -124,6 +176,8 @@ public class PlayService extends Service {
                 playingNow = true;
                 main.removeCallbacks(stopLater);
                 requestFocus();
+                // You pressed play yourself: any earlier interruption is over, as far as Qiyam is concerned.
+                if (hasFocus && busyWith() == null) { interrupted = false; emitFocus("gain", "you pressed play"); }
                 break;
         }
         if (!showForeground()) { active = false; return; }
@@ -229,7 +283,10 @@ public class PlayService extends Service {
             if (hasFocus) return;
             int r = am.requestAudioFocus(focusReq);
             hasFocus = r == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
-            if (r == AudioManager.AUDIOFOCUS_REQUEST_DELAYED) emitFocus("lost"); // a call is in progress: wait for it to end
+            if (r == AudioManager.AUDIOFOCUS_REQUEST_DELAYED) { // a call is in progress: wait for it to end
+                interrupted = true; resumable = true; lostAt = System.currentTimeMillis(); calm = 0;
+                emitFocus("lost", "call in progress");
+            }
         } catch (Exception ignored) {}
     }
 
@@ -239,18 +296,33 @@ public class PlayService extends Service {
     }
 
     private void onFocusChange(int change) {
+        String busy = busyWith();
         switch (change) {
-            case AudioManager.AUDIOFOCUS_GAIN: hasFocus = true; emitFocus("gain"); break;
-            case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK: emitFocus("duck"); break;
-            case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT: emitFocus("lost"); break;
-            case AudioManager.AUDIOFOCUS_LOSS: hasFocus = false; emitFocus("stolen"); break; // another app started playing for good
+            case AudioManager.AUDIOFOCUS_GAIN:
+                hasFocus = true;
+                if (busy == null) { interrupted = false; emitFocus("gain", "sound returned"); }
+                break;
+            case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK:
+                if (busy != null) { interrupted = true; resumable = true; lostAt = System.currentTimeMillis(); calm = 0; emitFocus("lost", busy); }
+                else emitFocus("duck", null);
+                break;
+            case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT:
+                interrupted = true; resumable = true; lostAt = System.currentTimeMillis(); calm = 0;
+                emitFocus("lost", busy != null ? busy : "another app");
+                break;
+            case AudioManager.AUDIOFOCUS_LOSS:
+                hasFocus = false;
+                // A call or an alarm: carry on once it is over. Another music or video app: stay paused.
+                interrupted = true; resumable = busy != null; lostAt = System.currentTimeMillis(); calm = 0;
+                emitFocus(busy != null ? "lost" : "stolen", busy != null ? busy : "another app is playing");
+                break;
             default: break;
         }
     }
 
-    private static void emitFocus(String state) {
+    private static void emitFocus(String state, String why) {
         FocusListener l = focusListener;
-        if (l != null) l.onFocus(state);
+        if (l != null) l.onFocus(state, why);
     }
 
     /** Qiyam was closed (swiped away): the recitation ends with it, so the lock-screen controls go too. */
@@ -281,6 +353,7 @@ public class PlayService extends Service {
         playingNow = false;
         self = null;
         main.removeCallbacks(stopLater);
+        main.removeCallbacks(watch);
         abandonFocus();
         try { session.setActive(false); session.release(); } catch (Exception ignored) {}
         if (wl != null && wl.isHeld()) wl.release();

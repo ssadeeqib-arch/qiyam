@@ -48,9 +48,10 @@ public class QiyamPlugin extends Plugin {
             o.put("action", a);
             notifyListeners("mediaAction", o, false);
         };
-        PlayService.focusListener = st -> {
+        PlayService.focusListener = (st, why) -> {
             JSObject o = new JSObject();
             o.put("state", st);
+            if (why != null) o.put("why", why);
             notifyListeners("focus", o, true);
         };
         WebUpdater.listener = v -> {
