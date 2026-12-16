@@ -28,6 +28,13 @@ public class MainActivity extends BridgeActivity {
 
     private static long lastCheck;
 
+    /** Closing Qiyam (back out of it, or swipe it away) ends the recitation and removes the lock-screen controls. */
+    @Override
+    public void onDestroy() {
+        if (isFinishing() && !isChangingConfigurations()) PlayService.close(getApplicationContext());
+        super.onDestroy();
+    }
+
     @Override
     public void onResume() {
         super.onResume();

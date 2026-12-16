@@ -1523,8 +1523,9 @@ $('#flAdd').onclick=()=>openPicker();
 $('#flClear').onclick=()=>{if(!confirm('Clear your whole focus list?'))return;FL.items=[];flActivate('all');toast('Your focus list is clear. Tap Add verses to start a new one.')};
 
 /* ---------- app version: shown in Settings, and announced once after each update ---------- */
-const APP_VERSION={n:44,date:'16 December 2026'};
+const APP_VERSION={n:45,date:'16 December 2026'};
 const NEWS=[
+  [45,'16 Dec 2026','App build 9: closing Qiyam (swiping it away or backing out) stops the recitation and removes its lock-screen controls. Downloads still carry on.'],
   [44,'16 Dec 2026','Lock screen: after a pause Qiyam stays fully awake for the 15 minutes the controls are shown, so Play resumes; the Offline check lists recent lock-screen button presses.'],
   [43,'16 Dec 2026','App build 8: lock-screen Play now resumes after a pause; the Focus progress bar follows the recitation smoothly; Settings shows whether app updates install by themselves.'],
   [42,'16 Dec 2026','App build 7: play, pause, next and previous on the lock screen and in the notification, kept for 15 minutes after a pause. New reciter: Sheikh Abdullah Al-Musa, everywhere in the app (Radio, Focus verse by verse, Mushaf listening, Downloads). When new recordings are added, Qiyam offers them with one tap: “Download now”.'],

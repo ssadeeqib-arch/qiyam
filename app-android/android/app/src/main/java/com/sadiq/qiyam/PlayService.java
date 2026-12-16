@@ -253,6 +253,28 @@ public class PlayService extends Service {
         if (l != null) l.onFocus(state);
     }
 
+    /** Qiyam was closed (swiped away): the recitation ends with it, so the lock-screen controls go too. */
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        closeNow();
+        super.onTaskRemoved(rootIntent);
+    }
+
+    void closeNow() {
+        main.removeCallbacks(stopLater);
+        playingNow = false;
+        try { session.setActive(false); } catch (Exception ignored) {}
+        if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE); else stopForeground(true);
+        stopSelf();
+    }
+
+    /** Stops the player and removes its controls (used when the app's screens are closed). */
+    public static void close(Context c) {
+        PlayService s = self;
+        if (s != null) s.main.post(s::closeNow);
+        else { try { c.stopService(new Intent(c, PlayService.class)); } catch (Exception ignored) {} }
+    }
+
     @Override
     public void onDestroy() {
         active = false;
